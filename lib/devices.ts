@@ -1,3 +1,4 @@
+import "server-only";
 import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLog, courses, devices, enrollments, ipLog, sessions, users } from "@/db/schema";

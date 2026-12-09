@@ -133,6 +133,7 @@ export const he = {
   admin: {
     area: "ניהול",
     searchPlaceholder: "חיפוש תלמיד לפי שם, מייל או טלפון",
+    devicesSub: "מכשירים מחוברים, כתובות IP וחריגות. ניתוק מכשיר מנתק את הסשן שלו מיד.",
     nav: {
       dashboard: "דשבורד",
       courses: "קורסים",

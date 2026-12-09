@@ -1,3 +1,4 @@
+import "server-only";
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 /** Constant-time string comparison (hashes first so lengths never leak). */

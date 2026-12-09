@@ -1,3 +1,4 @@
+import "server-only";
 import { db } from "@/db";
 import { verifications } from "@/db/schema";
 import { magicLinkTokenHash, randomToken } from "./crypto";

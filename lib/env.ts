@@ -1,3 +1,4 @@
+import "server-only";
 /** Small typed accessors for env vars. Secrets are never exposed to the client. */
 export const env = {
   appUrl: () => (process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, ""),
