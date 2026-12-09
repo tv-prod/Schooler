@@ -1,5 +1,4 @@
 import { and, count, desc, eq, gte } from "drizzle-orm";
-import { Activity, GraduationCap, ShoppingBag, Users } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/db";
 import { courses, enrollments, users, webhookEvents } from "@/db/schema";
@@ -35,35 +34,39 @@ export default async function Dashboard() {
   ]);
 
   const kpis = [
-    { label: he.admin.dashboard.students, value: fmtNumber(students.n), icon: Users },
-    { label: he.admin.dashboard.activeEnrollments, value: fmtNumber(active.n), icon: GraduationCap },
-    { label: he.admin.dashboard.purchasesMonth, value: fmtNumber(purchases.n), icon: ShoppingBag },
-    { label: he.admin.dashboard.avgCompletion, value: `${avg}%`, icon: Activity },
+    { label: he.admin.dashboard.students, value: fmtNumber(students.n), sub: "רשומים במערכת" },
+    { label: he.admin.dashboard.activeEnrollments, value: fmtNumber(active.n), sub: "בכל הקורסים" },
+    { label: he.admin.dashboard.purchasesMonth, value: fmtNumber(purchases.n), sub: "מתחילת החודש" },
+    { label: he.admin.dashboard.avgCompletion, value: `${avg}%`, sub: "מכלל ההרשמות הפעילות" },
   ];
 
   return (
     <>
-      <div className="page-head">
-        <h1>{he.admin.dashboard.title}</h1>
+      <div className="head">
+        <div>
+          <h1 className="h1">{he.admin.dashboard.title}</h1>
+          <div className="sub">{fmtDateTime(new Date())}</div>
+        </div>
       </div>
       <section className="kpis" aria-label={he.admin.dashboard.title}>
         {kpis.map((k) => (
-          <div key={k.label} className="card kpi">
-            <div className="kpi-label"><k.icon aria-hidden />{k.label}</div>
-            <div className="kpi-value">{k.value}</div>
+          <div key={k.label} className="kpi">
+            <div className="label">{k.label}</div>
+            <div className="v">{k.value}</div>
+            <div className="s">{k.sub}</div>
           </div>
         ))}
       </section>
       <section className="card">
-        <div className="card-head">
-          <h2>{he.admin.dashboard.recentPurchases}</h2>
-          <Link href="/admin/purchases" className="btn btn-ghost btn-sm">{he.admin.purchases.log}</Link>
+        <div className="card-h">
+          <h2 className="h2" style={{ margin: 0 }}>{he.admin.dashboard.recentPurchases}</h2>
+          <Link href="/admin/purchases" className="btn ghost sm">{he.admin.purchases.log}</Link>
         </div>
         {recent.length === 0 ? (
-          <p className="table-empty">{he.admin.dashboard.noPurchases}</p>
+          <p className="empty" style={{ padding: "28px 20px" }}>{he.admin.dashboard.noPurchases}</p>
         ) : (
-          <div className="table-wrap">
-            <table className="table">
+          <div className="tscroll">
+            <table className="t">
               <thead>
                 <tr>
                   <th>{he.admin.purchases.time}</th>
@@ -75,9 +78,9 @@ export default async function Dashboard() {
               <tbody>
                 {recent.map(({ ev, courseTitle }) => (
                   <tr key={ev.id}>
-                    <td className="num">{fmtDateTime(ev.createdAt)}</td>
+                    <td className="num mut">{fmtDateTime(ev.createdAt)}</td>
                     <td><span className="ltr">{ev.email ?? "—"}</span></td>
-                    <td>{courseTitle ?? <span className="muted ltr">{ev.externalProductId}</span>}</td>
+                    <td>{courseTitle ?? <span className="mut ltr">{ev.externalProductId}</span>}</td>
                     <td><WebhookStatusTag status={ev.status} /></td>
                   </tr>
                 ))}

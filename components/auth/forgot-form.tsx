@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { BoxedInput, Notice } from "@/components/auth/password-field";
 import { authClient } from "@/lib/auth-client";
 import { he } from "@/lib/i18n/he";
 
@@ -10,7 +11,7 @@ export function ForgotForm() {
   const [state, setState] = useState<"idle" | "busy" | "sent" | "error">("idle");
   return (
     <form
-      className="stack"
+      style={{ display: "grid", gap: 12 }}
       onSubmit={async (e) => {
         e.preventDefault();
         setState("busy");
@@ -18,15 +19,11 @@ export function ForgotForm() {
         setState(error && error.status === 429 ? "error" : "sent");
       }}
     >
-      <p className="muted" style={{ textAlign: "center" }}>{he.auth.forgotHelp}</p>
-      {state === "sent" ? <div className="form-ok" role="status">{he.auth.resetSent}</div> : null}
-      {state === "error" ? <div className="form-error" role="alert">{he.auth.tooMany}</div> : null}
-      <div className="field">
-        <label className="label" htmlFor="email">{he.auth.email}</label>
-        <input id="email" type="email" dir="ltr" autoComplete="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
-      </div>
-      <button className="btn btn-primary btn-block" disabled={state === "busy" || !email}>{he.auth.sendReset}</button>
-      <div style={{ textAlign: "center" }}><Link href="/login" className="small">{he.auth.backToLogin}</Link></div>
+      <BoxedInput id="email" label={he.auth.email} type="email" dir="ltr" autoComplete="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+      {state === "sent" ? <Notice kind="ok">{he.auth.resetSent}</Notice> : null}
+      {state === "error" ? <Notice kind="err">{he.auth.tooMany}</Notice> : null}
+      <button className="btn primary block" style={{ height: 40 }} disabled={state === "busy" || !email}>{he.auth.sendReset}</button>
+      <Link href="/login" className="mut2" style={{ fontSize: 13 }}>{he.auth.backToLogin}</Link>
     </form>
   );
 }

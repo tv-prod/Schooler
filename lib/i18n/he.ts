@@ -123,6 +123,7 @@ export const he = {
   },
   admin: {
     area: "ניהול",
+    searchPlaceholder: "חיפוש תלמיד לפי שם, מייל או טלפון",
     nav: {
       dashboard: "דשבורד",
       courses: "קורסים",

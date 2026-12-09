@@ -144,6 +144,8 @@ export const courses = pgTable(
     /** light markdown, rendered safely by lib/rich-text.ts */
     description: text("description"),
     coverUrl: text("cover_url"),
+    /** Private storage ref of an uploaded cover (served via /api/files/cover/:courseId). */
+    coverRef: text("cover_ref"),
     status: courseStatus("status").notNull().default("draft"),
     accessDurationDays: integer("access_duration_days"),
     defaultDeviceLimit: integer("default_device_limit").notNull().default(3),

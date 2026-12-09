@@ -6,7 +6,7 @@ export const metadata = { title: he.auth.forgotTitle };
 
 export default function ForgotPage() {
   return (
-    <AuthFrame title={he.auth.forgotTitle}>
+    <AuthFrame title={he.auth.forgotTitle} subtitle={he.auth.forgotHelp}>
       <ForgotForm />
     </AuthFrame>
   );

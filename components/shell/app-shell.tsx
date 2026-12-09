@@ -1,38 +1,27 @@
 "use client";
 
-import {
-  BookOpen,
-  Cable,
-  GraduationCap,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  MonitorSmartphone,
-  Search,
-  Settings,
-  Users,
-} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LogoMark } from "@/components/ui/logo";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { authClient } from "@/lib/auth-client";
 import { he } from "@/lib/i18n/he";
 
 type Area = "admin" | "student";
-type NavItem = { href: string; label: string; icon: React.ComponentType<{ "aria-hidden"?: boolean }>; exact?: boolean; badgeKey?: string };
+type NavItem = { href: string; label: string; icon: IconName; exact?: boolean; badgeKey?: string };
 
 const ADMIN_NAV: NavItem[] = [
-  { href: "/admin", label: he.admin.nav.dashboard, icon: LayoutDashboard, exact: true },
-  { href: "/admin/courses", label: he.admin.nav.courses, icon: BookOpen },
-  { href: "/admin/students", label: he.admin.nav.students, icon: Users },
-  { href: "/admin/purchases", label: he.admin.nav.purchases, icon: Cable, badgeKey: "failedWebhooks" },
-  { href: "/admin/devices", label: he.admin.nav.devices, icon: MonitorSmartphone, badgeKey: "ipAlerts" },
-  { href: "/admin/settings", label: he.admin.nav.settings, icon: Settings },
+  { href: "/admin", label: he.admin.nav.dashboard, icon: "dashboard", exact: true },
+  { href: "/admin/courses", label: he.admin.nav.courses, icon: "book" },
+  { href: "/admin/students", label: he.admin.nav.students, icon: "users" },
+  { href: "/admin/purchases", label: he.admin.nav.purchases, icon: "card", badgeKey: "failedWebhooks" },
+  { href: "/admin/devices", label: he.admin.nav.devices, icon: "devices", badgeKey: "ipAlerts" },
+  { href: "/admin/settings", label: he.admin.nav.settings, icon: "settings" },
 ];
-const STUDENT_NAV: NavItem[] = [{ href: "/my", label: he.student.myCourses, icon: GraduationCap }];
+const STUDENT_NAV: NavItem[] = [{ href: "/my", label: he.student.myCourses, icon: "graduation" }];
 
+/** Same structure and classes as the TV OS Shell (aside.side › .logo › .nav, header.top › .search, main.page). */
 export function AppShell({
   area,
   user,
@@ -44,110 +33,119 @@ export function AppShell({
   badges?: Record<string, number>;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const path = usePathname();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
   const nav = area === "admin" ? ADMIN_NAV : STUDENT_NAV;
-
-  // close the mobile drawer on navigation / Escape
+  useEffect(() => setMenu(false), [path]);
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [menu]);
 
-  const isActive = (item: NavItem) => (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`));
-  const initials = (user.name || user.email).trim().slice(0, 1).toUpperCase();
+  const active = (n: NavItem) => (n.exact ? path === n.href : path === n.href || path.startsWith(`${n.href}/`));
+  const logout = async () => {
+    await authClient.signOut();
+    router.push("/login");
+    router.refresh();
+  };
 
   return (
     <div className="shell">
-      <aside id="app-sidebar" className="side" data-open={open} aria-label={he.common.menu}>
-        <Link href={area === "admin" ? "/admin" : "/my"} className="side-brand" onClick={() => setOpen(false)}>
-          <LogoMark />
-          <span className="side-brand-text">
-            {he.brand.name}
-            <span className="side-brand-sub">{area === "admin" ? he.admin.area : he.brand.company}</span>
-          </span>
-        </Link>
-        <nav aria-label={he.common.menu} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          {nav.map((item) => {
-            const Icon = item.icon;
-            const count = item.badgeKey ? badges[item.badgeKey] ?? 0 : 0;
+      <aside id="app-side" className={"side" + (menu ? " open" : "")} aria-label={he.common.menu}>
+        <Link href={area === "admin" ? "/admin" : "/my"} className="logo" aria-label={`${he.brand.name} · ראשי`} />
+        {area === "admin" ? (
+          <Link href="/admin/courses/new" className="btn primary block newbtn">
+            <Icon name="plus" size={16} />
+            {he.admin.courses.new}
+          </Link>
+        ) : null}
+        <nav className="nav" aria-label={he.common.menu}>
+          {nav.map((n) => {
+            const count = n.badgeKey ? badges[n.badgeKey] ?? 0 : 0;
             return (
-              <Link key={item.href} href={item.href} className="nav-item" aria-current={isActive(item) ? "page" : undefined} onClick={() => setOpen(false)}>
-                <Icon aria-hidden />
-                <span>{item.label}</span>
-                {count > 0 ? <span className="badge badge-err" aria-label={`${count}`}>{count}</span> : null}
+              <Link key={n.href} href={n.href} aria-current={active(n) ? "page" : undefined}>
+                <span className="nav-l">
+                  <Icon name={n.icon} />
+                  {n.label}
+                </span>
+                {count > 0 ? <span className="count num hot">{count}</span> : null}
               </Link>
             );
           })}
         </nav>
         <div className="side-foot">
-          {user.role === "admin" && area === "admin" ? (
-            <Link href="/my" className="nav-item" onClick={() => setOpen(false)}>
-              <GraduationCap aria-hidden />
-              <span>{he.admin.nav.studentView}</span>
+          {user.role === "admin" ? (
+            <Link href={area === "admin" ? "/my" : "/admin"} className="btn ghost sm foot-btn" style={{ justifyContent: "flex-start", marginInline: -10 }}>
+              <Icon name={area === "admin" ? "graduation" : "dashboard"} size={16} />
+              {area === "admin" ? he.admin.nav.studentView : he.admin.area}
             </Link>
           ) : null}
-          {user.role === "admin" && area === "student" ? (
-            <Link href="/admin" className="nav-item" onClick={() => setOpen(false)}>
-              <LayoutDashboard aria-hidden />
-              <span>{he.admin.area}</span>
-            </Link>
-          ) : null}
-          <div className="side-user">
-            <span className="avatar" aria-hidden>{initials}</span>
-            <span className="grow">
-              <span className="truncate" style={{ display: "block", fontSize: 14, fontWeight: 500 }}>{user.name || user.email}</span>
-              <span className="truncate ltr muted-2" style={{ display: "block", fontSize: 12 }}>{user.email}</span>
-            </span>
-          </div>
-          <button
-            type="button"
-            className="nav-item"
-            style={{ border: 0, background: "none", font: "inherit", cursor: "pointer", width: "100%" }}
-            onClick={async () => {
-              await authClient.signOut();
-              router.push("/login");
-              router.refresh();
-            }}
-          >
-            <LogOut aria-hidden />
-            <span>{he.common.logout}</span>
+          <Link href="/account/password" className="btn ghost sm foot-btn" style={{ justifyContent: "flex-start", marginInline: -10 }}>
+            <Icon name="key" size={16} />
+            {he.auth.changeTitle}
+          </Link>
+          <ThemeToggle />
+          <button type="button" className="mut2 ell" style={{ fontSize: 13, textAlign: "start" }} onClick={logout} title={user.email}>
+            {(user.name || user.email) + " · " + he.common.logout}
           </button>
         </div>
       </aside>
-      {open ? <div className="scrim" onClick={() => setOpen(false)} aria-hidden style={{ zIndex: 39 }} /> : null}
 
       <div className="main">
-        <header className="topbar">
+        <header className="top">
           <button
             type="button"
-            className="btn btn-ghost btn-icon menu-btn"
+            className="btn ghost sm menu-btn"
+            onClick={() => setMenu((v) => !v)}
+            aria-expanded={menu}
+            aria-controls="app-side"
             aria-label={he.common.menu}
-            aria-expanded={open}
-            aria-controls="app-sidebar"
-            onClick={() => setOpen((v) => !v)}
           >
-            <Menu aria-hidden />
+            <Icon name="menu" />
           </button>
           {area === "admin" ? (
-            <form className="topbar-search" action="/admin/students" role="search">
-              <Search aria-hidden />
-              <label className="sr-only" htmlFor="global-search">{he.common.search}</label>
-              <input id="global-search" name="q" className="input" placeholder={`${he.common.search} ${he.admin.nav.students}…`} />
+            <form className="search" role="search" action="/admin/students">
+              <label htmlFor="q" className="sr">{he.common.search}</label>
+              <svg className="s-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.500-3.500" />
+              </svg>
+              <input id="q" name="q" autoComplete="off" placeholder={he.admin.searchPlaceholder} />
+              <kbd>/</kbd>
             </form>
-          ) : null}
-          <div className="topbar-end">
-            <ThemeToggle />
-            <span className="avatar" title={user.email} aria-hidden>{initials}</span>
-          </div>
+          ) : (
+            <span className="mut" style={{ fontSize: 14 }}>{he.brand.name}</span>
+          )}
         </header>
         <main id="main" className="page">
           {children}
         </main>
       </div>
+      {menu ? <div className="overlay" style={{ zIndex: 44, padding: 0 }} onClick={() => setMenu(false)} aria-hidden /> : null}
+      <SlashFocus />
     </div>
   );
+}
+
+/** "/" focuses the search box, as in TV OS. */
+function SlashFocus() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
+        const q = document.getElementById("q");
+        if (q) {
+          e.preventDefault();
+          q.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return null;
 }

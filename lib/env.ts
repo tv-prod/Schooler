@@ -21,6 +21,7 @@ export const env = {
     apiKey: process.env.BUNNY_STREAM_API_KEY || "",
     tokenKey: process.env.BUNNY_STREAM_TOKEN_AUTH_KEY || process.env.BUNNY_TOKEN_AUTH_KEY || "",
     cdnHost: process.env.BUNNY_CDN_HOSTNAME || "",
+    webhookSecret: process.env.BUNNY_WEBHOOK_SECRET || "",
   }),
   blobToken: () => process.env.BLOB_READ_WRITE_TOKEN || "",
 };

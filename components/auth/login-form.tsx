@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BoxedInput, Notice, PasswordField } from "@/components/auth/password-field";
 import { authClient } from "@/lib/auth-client";
 import { he } from "@/lib/i18n/he";
 
@@ -51,14 +52,13 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit} noValidate>
-      <div className="seg" role="tablist" aria-label={he.auth.loginTitle}>
+    <form onSubmit={onSubmit} noValidate style={{ display: "grid", gap: 12 }}>
+      <div className="seg" aria-label={he.auth.loginTitle} style={{ justifySelf: "start" }}>
         {(["magic", "password"] as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
-            role="tab"
-            aria-selected={tab === t}
+            aria-pressed={tab === t}
             onClick={() => {
               setTab(t);
               setError(null);
@@ -69,26 +69,14 @@ export function LoginForm({ next }: { next: string }) {
           </button>
         ))}
       </div>
-
-      {error ? <div className="form-error" role="alert">{error}</div> : null}
-      {sent ? <div className="form-ok" role="status">{he.auth.magicSent}</div> : null}
-
-      <div className="field">
-        <label className="label" htmlFor="email">{he.auth.email}</label>
-        <input id="email" name="email" type="email" dir="ltr" autoComplete="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
-      </div>
-      {tab === "password" ? (
-        <div className="field">
-          <label className="label" htmlFor="password">{he.auth.password}</label>
-          <input id="password" name="password" type="password" dir="ltr" autoComplete="current-password" required className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-      ) : null}
-      <button type="submit" className="btn btn-primary btn-block" disabled={busy || !email}>
+      <BoxedInput id="email" label={he.auth.email} type="email" dir="ltr" autoComplete="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+      {tab === "password" ? <PasswordField value={password} onChange={setPassword} /> : null}
+      {error ? <Notice kind="err">{error}</Notice> : null}
+      {sent ? <Notice kind="ok">{he.auth.magicSent}</Notice> : null}
+      <button type="submit" className="btn primary block" style={{ height: 40 }} disabled={busy || !email}>
         {busy ? he.common.loading : tab === "magic" ? he.auth.sendMagic : he.auth.signIn}
       </button>
-      <div style={{ textAlign: "center" }}>
-        <Link href="/forgot-password" className="small">{he.auth.forgot}</Link>
-      </div>
+      <Link href="/forgot-password" className="mut2" style={{ fontSize: 13 }}>{he.auth.forgot}</Link>
     </form>
   );
 }

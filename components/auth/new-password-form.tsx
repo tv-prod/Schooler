@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Notice, PasswordField } from "@/components/auth/password-field";
 import { authClient } from "@/lib/auth-client";
 import { he } from "@/lib/i18n/he";
 
@@ -16,7 +18,7 @@ export function NewPasswordForm({ mode, token, next = "/" }: { mode: "reset" | "
 
   return (
     <form
-      className="stack"
+      style={{ display: "grid", gap: 12 }}
       onSubmit={async (e) => {
         e.preventDefault();
         setError(null);
@@ -39,23 +41,15 @@ export function NewPasswordForm({ mode, token, next = "/" }: { mode: "reset" | "
         }
       }}
     >
-      {error ? <div className="form-error" role="alert">{error}</div> : null}
+      {mode === "change" ? <PasswordField id="current" label={he.auth.currentPassword} value={current} onChange={setCurrent} autoFocus /> : null}
+      <PasswordField id="pw" label={he.auth.newPassword} value={pw} onChange={setPw} autoComplete="new-password" autoFocus={mode === "reset"} />
+      <PasswordField id="pw2" label={he.auth.confirmPassword} value={pw2} onChange={setPw2} autoComplete="new-password" />
+      <p className="mut2" style={{ margin: 0, fontSize: 13 }}>{he.auth.passwordTooShort}</p>
+      {error ? <Notice kind="err">{error}</Notice> : null}
+      <button className="btn primary block" style={{ height: 40 }} disabled={busy}>{busy ? he.common.loading : he.common.save}</button>
       {mode === "change" ? (
-        <div className="field">
-          <label className="label" htmlFor="current">{he.auth.currentPassword}</label>
-          <input id="current" type="password" dir="ltr" autoComplete="current-password" className="input" value={current} onChange={(e) => setCurrent(e.target.value)} required />
-        </div>
+        <Link href={next} className="mut2" style={{ fontSize: 13 }}>{he.auth.changeLater}</Link>
       ) : null}
-      <div className="field">
-        <label className="label" htmlFor="pw">{he.auth.newPassword}</label>
-        <input id="pw" type="password" dir="ltr" autoComplete="new-password" minLength={8} className="input" value={pw} onChange={(e) => setPw(e.target.value)} required />
-        <span className="help">{he.auth.passwordTooShort}</span>
-      </div>
-      <div className="field">
-        <label className="label" htmlFor="pw2">{he.auth.confirmPassword}</label>
-        <input id="pw2" type="password" dir="ltr" autoComplete="new-password" className="input" value={pw2} onChange={(e) => setPw2(e.target.value)} required />
-      </div>
-      <button className="btn btn-primary btn-block" disabled={busy}>{busy ? he.common.loading : he.common.save}</button>
     </form>
   );
 }

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { LoginForm } from "@/components/auth/login-form";
+import { Notice } from "@/components/auth/password-field";
 import { wasDeviceKicked } from "@/lib/devices";
 import { he } from "@/lib/i18n/he";
 import { safeNext } from "@/lib/safe-next";
@@ -23,7 +24,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const notice = sp.error ? ERRORS[sp.error] ?? he.common.error : kicked ? he.auth.kicked : sp.reset ? he.auth.resetDone : null;
   return (
     <AuthFrame title={he.auth.loginTitle} subtitle={he.auth.loginSubtitle}>
-      {notice ? <div className={sp.reset ? "form-ok" : kicked && !sp.error ? "form-warn" : "form-error"} role="alert">{notice}</div> : null}
+      {notice ? (
+        <div style={{ marginBottom: 14 }}>
+          <Notice kind={sp.reset ? "ok" : kicked && !sp.error ? "warn" : "err"}>{notice}</Notice>
+        </div>
+      ) : null}
       <LoginForm next={next} />
     </AuthFrame>
   );

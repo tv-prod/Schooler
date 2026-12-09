@@ -1,35 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-type ToastItem = { id: number; text: string; kind: "ok" | "err" };
 const EVT = "tv-toast";
+type Detail = { msg: string; kind: "ok" | "err" };
 
-/** Fire a toast from any client component. */
-export function toast(text: string, kind: "ok" | "err" = "ok") {
-  window.dispatchEvent(new CustomEvent<Omit<ToastItem, "id">>(EVT, { detail: { text, kind } }));
+/** Fire a toast from any client component (TV OS: one toast at a time). */
+export function toast(msg: string, kind: "ok" | "err" = "ok") {
+  window.dispatchEvent(new CustomEvent<Detail>(EVT, { detail: { msg, kind } }));
 }
 
 export function Toaster() {
-  const [items, setItems] = useState<ToastItem[]>([]);
+  const [state, setState] = useState<(Detail & { id: number }) | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    let n = 0;
     const on = (e: Event) => {
-      const detail = (e as CustomEvent<Omit<ToastItem, "id">>).detail;
-      const id = ++n;
-      setItems((xs) => [...xs, { id, ...detail }]);
-      setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), 3600);
+      const d = (e as CustomEvent<Detail>).detail;
+      if (timer.current) clearTimeout(timer.current);
+      setState({ ...d, id: Date.now() });
+      timer.current = setTimeout(() => setState(null), d.kind === "err" ? 6000 : 3200);
     };
     window.addEventListener(EVT, on);
     return () => window.removeEventListener(EVT, on);
   }, []);
-  return (
-    <div className="toast-root" role="status" aria-live="polite">
-      {items.map((t) => (
-        <div key={t.id} className={t.kind === "err" ? "toast toast-err" : "toast"}>
-          {t.text}
-        </div>
-      ))}
+  return state ? (
+    <div key={state.id} role="status" className={"toast" + (state.kind === "err" ? " err" : "")}>
+      {state.msg}
     </div>
-  );
+  ) : null;
 }
