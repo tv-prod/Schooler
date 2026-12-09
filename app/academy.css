@@ -1,0 +1,175 @@
+/* TV Academy — additions on top of the TV OS design system (app/tvos/globals.css + skin.css).
+   Rule: reuse TV OS tokens, surfaces and class names. Only course-specific pieces live here
+   (course cards, learning screen, builder, drawer, progress ring). */
+
+/* ---------- utilities missing in TV OS ---------- */
+.hstack { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hstack.between { justify-content: space-between; }
+.vstack { display: flex; flex-direction: column; gap: 12px; }
+.vstack.lg { gap: 24px; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.ltr { direction: ltr; unicode-bidi: isolate; }
+.small { font-size: 13.5px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+@media (max-width: 880px) { .two { grid-template-columns: 1fr; } }
+.skip { position: absolute; inset-inline-start: 12px; top: -60px; z-index: 100; background: var(--inv); color: var(--on-inv); padding: 8px 14px; border-radius: var(--r); }
+.skip:focus { top: 12px; }
+
+/* ---------- TV OS gaps: icon buttons, warn tag, link tabs, notices ---------- */
+.btn .ic { flex: none; }
+.btn.icon { width: 36px; padding: 0; }
+.btn.sm.icon { width: 30px; }
+.tag.warn { background: var(--warn-wash); color: var(--warn); }
+.tabs a { position: relative; height: 42px; padding: 0 12px; border-radius: 9px 9px 0 0; font-size: 15px; color: var(--mut); font-weight: 500; display: flex; align-items: center; gap: 8px; white-space: nowrap; transition: color .12s, background-color .12s; }
+.tabs a:hover { color: var(--tx); background: var(--hover); }
+.tabs a[aria-current='page'] { color: var(--tx); font-weight: 600; }
+.tabs a[aria-current='page']::after { content: ''; position: absolute; inset-inline: 10px; bottom: -1px; height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; }
+.banner.ok { background: var(--ok-wash); border-color: transparent; color: var(--ok); }
+.banner.info { background: var(--accent-wash); border-color: transparent; color: var(--accent-tx); }
+.banner.warn { color: var(--warn); }
+.banner.err { color: var(--err); }
+.fld.area { resize: vertical; overflow: auto; min-height: 120px; padding-block: 9px; line-height: 1.6; }
+select.fld { cursor: pointer; }
+.field .err-msg { font-size: 14px; color: var(--err); margin: 0; }
+.modal .foot { display: flex; gap: 8px; align-items: center; margin-top: 22px; }
+.modal .x { position: absolute; inset-block-start: 16px; inset-inline-end: 16px; }
+.modal { position: relative; max-height: 86vh; overflow: auto; }
+
+/* ---------- generic card surface (same as TV OS .pcard/.tile surface) ---------- */
+.card { background: var(--raise); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.card.pad { padding: 18px 20px; }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.card .t { margin: 0; }
+.card .t th:first-child, .card .t td:first-child { padding-inline-start: 20px; }
+.card .t th:last-child, .card .t td:last-child { padding-inline-end: 20px; }
+.card .t th { padding-top: 12px; }
+.card .t tbody tr:last-child td { border-bottom: 0; }
+a.card, .card.click { display: block; transition: border-color .12s var(--ease), transform .12s var(--ease), box-shadow .12s var(--ease); }
+@media (hover: hover) { a.card:hover, .card.click:hover { border-color: var(--line-2); box-shadow: var(--shadow-up); transform: translateY(-1px); } }
+
+/* ---------- progress bar (TV OS .pcard .bar) ---------- */
+.bar.thick { height: 4px; border-radius: 4px; }
+.bar.thick > span { border-radius: 4px; background: var(--accent); }
+.bar.thick.done > span { background: var(--ok); }
+.ring { --p: 0; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--line) 0); }
+.ring.done { background: conic-gradient(var(--ok) calc(var(--p) * 1%), var(--line) 0); }
+.ring::before { content: ''; grid-area: 1 / 1; width: 60px; height: 60px; border-radius: 50%; background: var(--raise); }
+.ring span { grid-area: 1 / 1; z-index: 1; font-family: var(--font-rubik), sans-serif; font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; }
+
+/* ---------- course cards ---------- */
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.ccard { overflow: hidden; display: flex !important; flex-direction: column; }
+.ccover { aspect-ratio: 16 / 9; background: var(--raise-2); position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+.ccover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ccover .tag { position: absolute; top: 10px; inset-inline-start: 10px; backdrop-filter: blur(6px); background: color-mix(in srgb, var(--raise) 78%, transparent); }
+.ccover .tag.ok, .ccover .tag.warn, .ccover .tag.err, .ccover .tag.wait { background: color-mix(in srgb, var(--raise) 70%, transparent); }
+.ccover-fb { width: 100%; height: 100%; display: grid; place-items: center; color: var(--mut-2); background: linear-gradient(180deg, var(--accent-wash), transparent 75%), var(--raise-2); }
+.cbody { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.ctitle { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--tx); line-height: 1.35; }
+.cmeta { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--mut-2); margin-top: 6px; }
+.cfoot { margin-top: auto; padding-top: 8px; }
+
+/* ---------- learning screen ---------- */
+.learn { display: grid; grid-template-columns: 320px 1fr; min-height: 100dvh; }
+.lside { position: sticky; top: 0; height: 100dvh; background: var(--side); border-inline-end: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; z-index: 45; }
+.lside-h { padding: 18px 16px 14px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.lside-t { font-family: var(--font-rubik), sans-serif; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; line-height: 1.35; }
+.lnav { overflow-y: auto; flex: 1; padding: 8px 8px 24px; }
+.chap-btn { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 9px; font-weight: 600; font-size: 14px; text-align: start; color: var(--tx); }
+.chap-btn:hover { background: var(--hover); }
+.chap-btn .ic { color: var(--mut-2); transition: transform .15s var(--ease); }
+.chap-btn[aria-expanded='false'] .ic { transform: rotate(90deg); }
+.chap-btn .count { margin-inline-start: auto; font-size: 12px; font-weight: 500; color: var(--mut); background: var(--hover); border-radius: 999px; padding: 1px 8px; }
+.lrow { position: relative; display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 7px 10px 7px 10px; padding-inline-start: 14px; border-radius: 9px; color: var(--tx-2); font-size: 14px; transition: background-color .1s var(--ease); }
+.lrow:hover { background: var(--hover); color: var(--tx); }
+.lrow .ic { color: var(--mut-2); }
+.lrow .ic.ok { color: var(--ok); }
+.lrow[aria-current='page'] { background: var(--press); color: var(--tx); font-weight: 600; }
+.lrow[aria-current='page']::before { content: ''; position: absolute; inset-inline-start: 0; inset-block: 7px; width: 3px; border-radius: 3px; background: var(--accent); }
+.lrow[aria-current='page'] > .ic:first-child { color: var(--accent-tx); }
+.lrow[data-locked='true'] { color: var(--mut-2); }
+.lrow-t { flex: 1; min-width: 0; }
+.lmain { min-width: 0; display: flex; flex-direction: column; }
+.ltop { display: none; }
+.lcontent { width: 100%; max-width: 980px; padding: 32px 36px 96px; display: flex; flex-direction: column; gap: 22px; }
+.vbox { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.vbox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vbox-ph { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--mut); background: var(--raise-2); }
+.wm { position: absolute; z-index: 2; pointer-events: none; user-select: none; font-size: 13px; font-weight: 500; color: #fff; opacity: .3; direction: ltr; text-shadow: 0 1px 2px rgba(0,0,0,.7); white-space: nowrap; transition: top .8s var(--ease), left .8s var(--ease); }
+.pdfbox { width: 100%; height: min(80vh, 900px); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--raise-2); }
+.pdfbox iframe { width: 100%; height: 100%; border: 0; }
+.ebox { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.ebox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.lfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 18px; border-top: 1px solid var(--line); }
+.prose { font-size: 15.5px; line-height: 1.75; color: var(--tx-2); }
+.prose h2, .prose h3 { font-family: var(--font-rubik), sans-serif; color: var(--tx); margin: 1.2em 0 .4em; font-size: 18px; }
+.prose h3 { font-size: 16px; }
+.prose p { margin: 0 0 .9em; }
+.prose ul, .prose ol { margin: 0 0 .9em; padding-inline-start: 1.3em; }
+.prose a { color: var(--accent-tx); text-decoration: underline; text-underline-offset: 3px; }
+.prose strong { color: var(--tx); }
+.state { max-width: 440px; margin: 12vh auto; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; padding: 0 16px; }
+.state-ic { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--raise); border: 1px solid var(--line); color: var(--mut); box-shadow: var(--shadow); }
+@media (max-width: 880px) {
+  .learn { grid-template-columns: 1fr; }
+  .lside { position: fixed; inset-block: 0; inset-inline-start: 0; width: min(320px, 88vw); transform: translateX(100%); transition: transform .2s var(--ease); box-shadow: var(--shadow-pop); }
+  .lside.open { transform: none; }
+  .ltop { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 20; height: 58px; padding: 0 14px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(1.4) blur(14px); }
+  .lcontent { padding: 16px 14px 88px; gap: 16px; }
+  .vbox { border-radius: 10px; }
+}
+
+/* ---------- side drawer (student progress) — TV OS .tk-detail surface, anchored left ---------- */
+.drawer { position: fixed; inset-block: 0; left: 0; width: min(480px, 100vw); z-index: 51; display: flex; flex-direction: column; background: var(--raise); border-inline-start: 1px solid var(--line-2); box-shadow: var(--shadow-pop); animation: drawer-in .22s var(--ease); }
+.drawer-h { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.drawer-b { flex: 1; overflow: auto; padding: 18px 20px 40px; display: flex; flex-direction: column; gap: 18px; }
+@keyframes drawer-in { from { transform: translateX(-100%); } }
+
+/* ---------- builder (admin) ---------- */
+.bchap { overflow: hidden; }
+.bchap-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--raise-2); }
+.blist { padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 52px; }
+.bitem { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line); }
+.bitem[data-dragging='true'] { opacity: .45; }
+.bitem.overlay-item { border-color: var(--accent); box-shadow: var(--shadow-pop); background: var(--raise); }
+.bitem > .ic { color: var(--mut-2); }
+.grip { display: inline-grid; place-items: center; width: 26px; height: 30px; border-radius: 6px; color: var(--mut-2); cursor: grab; touch-action: none; }
+.grip:hover { background: var(--hover); color: var(--tx); }
+.grip:active { cursor: grabbing; }
+.bitem .fld, .bchap-h .fld { min-height: 30px; padding: 3px 8px; }
+.lblock { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.lblock-h { display: flex; align-items: center; gap: 8px; }
+.picks { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
+.pick { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--sunk); }
+.pick img { width: 80px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: var(--raise-2); }
+.codebox { display: flex; align-items: center; gap: 8px; background: var(--sunk); border: 1px solid var(--line-2); border-radius: 9px; padding: 8px 10px; }
+.codebox code { flex: 1; overflow-x: auto; white-space: nowrap; font-size: 13.5px; direction: ltr; }
+.steps { margin: 0; padding-inline-start: 1.2em; display: flex; flex-direction: column; gap: 8px; color: var(--tx-2); }
+.kpis.k3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 880px) { .kpis.k3 { grid-template-columns: 1fr 1fr; } }
+.btn.ghost.danger { border-color: transparent; color: var(--err); }
+.btn.ghost.danger:hover { background: var(--err-wash); }
+.hstack > .fld { width: auto; flex: 1 1 200px; }
+.hstack > select.fld { flex: 0 0 auto; width: auto; }
+.bitem > .fld, .bchap-h > .fld { flex: 1; width: auto; }
+.check { display: inline-flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--tx-2); cursor: pointer; }
+
+/* link-chips (filters that are URLs) — same look as TV OS .chip[aria-pressed] */
+.chip[aria-current='page'] { border-color: var(--tx-2); color: var(--tx); background: var(--press); }
+:root:not([data-look='old']) .chip[aria-current='page'] { background: var(--tx); color: var(--bg); border-color: var(--tx); font-weight: 500; }
+:root:not([data-look='old']) .chip[aria-current='page'] .num { color: inherit; opacity: .7; }
+.t .err-cell { color: var(--err); font-size: 13px; max-width: 260px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+
+/* ── Accessibility (WCAG 2.1 AA, light theme only) ──────────────────────────
+   TV OS's light-theme mut-2 / ok / err / accent-tx fall just short of 4.5:1 for small text
+   (4.1–4.4, 3.0, 4.0; accent text 3.8). These are the smallest darkenings that pass; the dark
+   theme is untouched. mut-2 returns to the value in TV OS's own globals.css. */
+:root[data-theme='light'],
+:root:not([data-look='old'])[data-theme='light'] {
+  --mut-2: #5B6674;
+  --ok: #0A7A4C;
+  --err: #B33232;
+  --accent-tx: #06739A;
+}
