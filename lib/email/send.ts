@@ -74,7 +74,7 @@ export async function sendAccessEmail(opts: { userId: string; courseId: string; 
   const course = await db.query.courses.findFirst({ where: eq(courses.id, opts.courseId) });
   if (!user || !course) throw new Error("user or course not found");
   const ttlDays = await getSetting("magic_link_ttl_days");
-  const link = await createMagicLinkUrl(user.email, Math.max(1, ttlDays) * 24 * 3600);
+  const link = await createMagicLinkUrl(user.email, Math.max(1, ttlDays) * 24 * 3600, `/learn/${course.slug}`);
   const tpl = await getAccessTemplate(course.id);
   const vars = { course: course.title, link, email: user.email, password: opts.tempPassword, name: user.name || "" };
   const blocks = renderTemplate(tpl.body, vars, { quickLogin: he.email.quickLogin, passwordUnchanged: he.email.passwordUnchanged });

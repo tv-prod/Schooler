@@ -38,6 +38,8 @@ export async function GET(req: NextRequest) {
 
   const dest = new URL(location, req.nextUrl.origin);
   if (dest.origin !== req.nextUrl.origin) return fail("link_invalid");
+  // Better Auth sends used / expired tokens to the error URL with its own code (INVALID_TOKEN, EXPIRED_TOKEN…).
+  if (dest.pathname === "/login" && dest.searchParams.has("error")) return fail("link_invalid");
   dest.searchParams.delete("token");
   const res = NextResponse.redirect(dest, 303);
   for (const c of authRes.headers.getSetCookie()) res.headers.append("set-cookie", c);

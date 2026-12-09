@@ -154,3 +154,10 @@ a.card, .card.click { display: block; transition: border-color .12s var(--ease),
 .hstack > select.fld { flex: 0 0 auto; width: auto; }
 .bitem > .fld, .bchap-h > .fld { flex: 1; width: auto; }
 .check { display: inline-flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--tx-2); cursor: pointer; }
+
+/* link-chips (filters that are URLs) — same look as TV OS .chip[aria-pressed] */
+.chip[aria-current='page'] { border-color: var(--tx-2); color: var(--tx); background: var(--press); }
+:root:not([data-look='old']) .chip[aria-current='page'] { background: var(--tx); color: var(--bg); border-color: var(--tx); font-weight: 500; }
+:root:not([data-look='old']) .chip[aria-current='page'] .num { color: inherit; opacity: .7; }
+.t .err-cell { color: var(--err); font-size: 13px; max-width: 260px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
