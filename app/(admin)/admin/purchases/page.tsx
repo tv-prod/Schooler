@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, type SQL } from "drizzle-orm";
+import { asc, count, desc, eq, type SQL } from "drizzle-orm";
 import Link from "next/link";
 import { db } from "@/db";
 import { courses, productMappings, webhookEvents } from "@/db/schema";

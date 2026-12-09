@@ -37,7 +37,11 @@ export function AppShell({
   const router = useRouter();
   const [menu, setMenu] = useState(false);
   const nav = area === "admin" ? ADMIN_NAV : STUDENT_NAV;
-  useEffect(() => setMenu(false), [path]);
+  const [prevPath, setPrevPath] = useState(path);
+  if (prevPath !== path) {
+    setPrevPath(path);
+    setMenu(false);
+  }
   useEffect(() => {
     if (!menu) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);

@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Icon } from "@/components/ui/icon";
 import { he } from "@/lib/i18n/he";
 
+const readTheme = () => (document.documentElement.dataset.theme === "light" ? ("light" as const) : ("dark" as const));
+function subscribeTheme(cb: () => void) {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => mo.disconnect();
+}
+
 /** Same behaviour as TV OS useTheme(): no data-theme = dark; stored under "tvos-theme". */
 export function useTheme() {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-  useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  }, []);
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "dark" as const);
   const toggle = () => {
     const t = theme === "dark" ? "light" : "dark";
-    setTheme(t);
     if (t === "light") document.documentElement.dataset.theme = "light";
     else delete document.documentElement.dataset.theme;
     try {

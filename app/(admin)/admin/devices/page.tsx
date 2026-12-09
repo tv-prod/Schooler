@@ -102,8 +102,10 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
   );
 }
 
+const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 3600 * 1000);
+
 async function UserDevices({ userId, email, name }: { userId: string; email: string; name: string }) {
-  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+  const since = daysAgo(30);
   const [devs, ips, limits] = await Promise.all([
     db.select().from(devices).where(eq(devices.userId, userId)).orderBy(desc(devices.lastSeen)),
     db.select().from(ipLog).where(and(eq(ipLog.userId, userId), gt(ipLog.lastSeen, since))).orderBy(desc(ipLog.lastSeen)),

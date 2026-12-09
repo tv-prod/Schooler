@@ -26,7 +26,12 @@ export function LessonControls({
 }) {
   const [done, setDone] = useState(initialDone);
   const [pending, start] = useTransition();
-  useEffect(() => setDone(initialDone), [initialDone, lessonId]);
+  const key = `${lessonId}:${initialDone}`;
+  const [prevKey, setPrevKey] = useState(key);
+  if (prevKey !== key) {
+    setPrevKey(key);
+    setDone(initialDone);
+  }
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ lessonId: string; completed: boolean }>).detail;

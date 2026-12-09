@@ -61,7 +61,12 @@ export function LessonEditor({
 }) {
   const router = useRouter();
   const [blocks, setBlocks] = useState(initialBlocks);
-  useEffect(() => setBlocks(initialBlocks), [initialBlocks]);
+  // Server refreshes send new blocks: reset local order (React's "adjust state on prop change" pattern).
+  const [prevInitial, setPrevInitial] = useState(initialBlocks);
+  if (prevInitial !== initialBlocks) {
+    setPrevInitial(initialBlocks);
+    setBlocks(initialBlocks);
+  }
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
   async function onDragEnd(e: DragEndEvent) {

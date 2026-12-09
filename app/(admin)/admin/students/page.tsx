@@ -123,8 +123,9 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                       <td>{r.course?.title ?? <span className="mut2">{t.noCourse}</span>}</td>
                       <td>{r.enrollment ? <EnrollmentStatusTag status={r.enrollment.status} expired={r.expired} /> : null}</td>
                       <td>
-                        <Link href={href} scroll={false} className="btn ghost sm" aria-label={`${t.viewProgress}: ${r.user.email}`}>
+                        <Link href={href} scroll={false} className="btn ghost sm" title={`${t.viewProgress}: ${r.user.email}`}>
                           <Icon name="eye" size={14} />
+                          <span className="sr">{t.viewProgress}: {r.user.email} </span>
                           {r.enrollment ? <span className="num">{r.done}/{r.total}</span> : null}
                         </Link>
                       </td>

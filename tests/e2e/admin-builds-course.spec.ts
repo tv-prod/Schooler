@@ -1,0 +1,49 @@
+import { expect, test } from "@playwright/test";
+import { ADMIN_EMAIL, passwordLogin, uniq } from "./helpers";
+
+test("admin builds a course: chapters, lessons, reorder, lesson editor, student preview", async ({ page }) => {
+  await passwordLogin(page, ADMIN_EMAIL);
+  await page.goto("/admin/courses/new");
+  const slug = uniq("e2e");
+  await page.fill("#title", "קורס בדיקות אוטומטיות");
+  await page.fill("#slug", slug);
+  await page.getByRole("button", { name: "יצירה" }).click();
+  await page.waitForURL(/\/admin\/courses\/[0-9a-f-]{36}/);
+
+  await page.fill("#new-chapter", "פרק שני");
+  await page.getByRole("button", { name: "פרק חדש" }).click();
+  await expect(page.locator(".bchap")).toHaveCount(2); // default chapter + new one
+
+  const ch = page.locator(".bchap").first();
+  for (const t of ["פתיחה", "סיכום"]) {
+    await ch.getByPlaceholder("שם השיעור").fill(t);
+    await ch.getByRole("button", { name: "שיעור חדש" }).click();
+    await expect(ch.locator(`[data-testid=lesson-item] input[value="${t}"]`)).toHaveCount(1);
+  }
+  await page.reload();
+  await expect(page.getByTestId("lesson-item")).toHaveCount(2);
+
+  // Keyboard reorder (accessible drag & drop) persists.
+  const titles = () => page.locator(".bchap").first().locator("[data-testid=lesson-item] input").evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  await page.getByRole("button", { name: "גרירת שיעור פתיחה" }).focus();
+  // dnd-kit's keyboard sensor needs a frame between steps.
+  for (const key of ["Space", "ArrowDown", "Space"]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(250);
+  }
+  await expect.poll(async () => (await page.reload(), titles()), { timeout: 10_000 }).toEqual(["סיכום", "פתיחה"]);
+
+  // Lesson editor opens; preview-as-student renders the lesson in the learning screen.
+  await page.getByTestId("lesson-item").filter({ has: page.locator('input[value="פתיחה"]') }).getByRole("link").click();
+  await expect(page.getByTestId("block").first()).toBeVisible();
+  await page.goto(`/learn/${slug}?as=student`);
+  await page.waitForURL(new RegExp(`/learn/${slug}/[0-9a-f-]{36}`));
+  await expect(page.locator(".lside")).toBeVisible();
+  await expect(page.locator(".lrow")).toHaveCount(2);
+});
+
+test("students cannot reach admin pages", async ({ page }) => {
+  await passwordLogin(page, "student@example.com");
+  const r = await page.goto("/admin");
+  expect(r?.status()).toBe(403);
+});

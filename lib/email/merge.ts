@@ -20,7 +20,8 @@ export type EmailBlock =
 export const MERGE_FIELDS = ["{{קורס}}", "{{קישור}}", "{{מייל}}", "{{סיסמה}}", "{{שם}}"] as const;
 
 export function fillSubject(subject: string, vars: Pick<MergeVars, "course" | "name">) {
-  return subject.replaceAll("{{קורס}}", vars.course).replaceAll("{{שם}}", vars.name || "").trim();
+  const map: Record<string, string> = { "{{קורס}}": vars.course, "{{שם}}": vars.name || "" };
+  return subject.replace(/\{\{(?:קורס|שם)\}\}/g, (m) => map[m] ?? m).trim();
 }
 
 export function renderTemplate(
@@ -51,11 +52,10 @@ export function renderTemplate(
       blocks.push({ kind: "credential", label: label.replace(/[:\s]+$/, ""), value: vars.email, ltr: true });
       continue;
     }
+    // Single pass, so a value that itself contains "{{…}}" (e.g. a buyer's name) is never re-substituted.
+    const map: Record<string, string> = { "{{שם}}": name, "{{קורס}}": vars.course, "{{מייל}}": vars.email, "{{קישור}}": vars.link };
     const text = line
-      .replaceAll("{{שם}}", name)
-      .replaceAll("{{קורס}}", vars.course)
-      .replaceAll("{{מייל}}", vars.email)
-      .replaceAll("{{קישור}}", vars.link)
+      .replace(/\{\{(?:שם|קורס|מייל|קישור)\}\}/g, (m) => map[m] ?? m)
       .replace(/^היי\s*,/, "היי,")
       .replace(/\s{2,}/g, " ");
     blocks.push({ kind: "text", text });

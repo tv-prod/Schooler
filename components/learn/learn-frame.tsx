@@ -36,7 +36,11 @@ export function LearnFrame({
     return {};
   });
   const [doneIds, setDoneIds] = useState(() => new Set(chapters.flatMap((c) => c.lessons.filter((l) => l.done).map((l) => l.id))));
-  useEffect(() => setOpen(false), [path]);
+  const [prevPath, setPrevPath] = useState(path);
+  if (prevPath !== path) {
+    setPrevPath(path);
+    setOpen(false); // close the mobile drawer after navigating
+  }
   useEffect(() => {
     const on = (e: Event) => {
       const { lessonId, completed } = (e as CustomEvent<{ lessonId: string; completed: boolean }>).detail;

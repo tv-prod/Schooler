@@ -51,10 +51,6 @@ async function courseIdOfLesson(lessonId: string) {
     .where(eq(lessons.id, lessonId));
   return r?.courseId ?? null;
 }
-async function lessonIdOfBlock(blockId: string) {
-  const b = await db.query.lessonBlocks.findFirst({ where: eq(lessonBlocks.id, blockId), columns: { lessonId: true } });
-  return b?.lessonId ?? null;
-}
 function touch(courseId: string | null, lessonId?: string | null) {
   if (!courseId) return;
   revalidatePath(`/admin/courses/${courseId}`);
@@ -155,12 +151,32 @@ export async function setCourseStatus(courseId: string, status: "draft" | "publi
   return { ok: true };
 }
 
+/** Stored files (blocks + attachments) of the given lessons. Collect before deleting; rows cascade, files don't. */
+async function lessonFileRefs(lessonIds: string[]) {
+  if (!lessonIds.length) return [] as string[];
+  const [files, blockFiles] = await Promise.all([
+    db.select({ ref: attachments.blobUrl }).from(attachments).where(inArray(attachments.lessonId, lessonIds)),
+    db.select({ ref: lessonBlocks.fileUrl }).from(lessonBlocks).where(inArray(lessonBlocks.lessonId, lessonIds)),
+  ]);
+  return [...files, ...blockFiles].map((f) => f.ref).filter((r): r is string => !!r);
+}
+
+async function deleteFiles(refs: (string | null | undefined)[]) {
+  await Promise.all(refs.map((r) => deleteStoredFile(r)));
+}
+
 export async function deleteCourse(courseId: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!uuid.safeParse(courseId).success) return fail(he.common.error);
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(enrollments).where(eq(enrollments.courseId, courseId));
   if (n > 0) return fail("יש תלמידים רשומים לקורס. העבירו אותו לטיוטה במקום למחוק.");
+  const course = await db.query.courses.findFirst({ where: eq(courses.id, courseId), columns: { coverRef: true } });
+  const lessonIds = (
+    await db.select({ id: lessons.id }).from(lessons).innerJoin(modules, eq(modules.id, lessons.moduleId)).where(eq(modules.courseId, courseId))
+  ).map((l) => l.id);
+  const refs = [course?.coverRef, ...(await lessonFileRefs(lessonIds))];
   await db.delete(courses).where(eq(courses.id, courseId));
+  await deleteFiles(refs);
   await audit({ actorUserId: admin.id, action: "course.delete", targetType: "course", targetId: courseId });
   revalidatePath("/admin/courses");
   redirect("/admin/courses");
@@ -192,7 +208,10 @@ export async function deleteModule(moduleId: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!uuid.safeParse(moduleId).success) return fail(he.common.error);
   const courseId = await courseIdOfModule(moduleId);
+  const lessonIds = (await db.select({ id: lessons.id }).from(lessons).where(eq(lessons.moduleId, moduleId))).map((l) => l.id);
+  const refs = await lessonFileRefs(lessonIds);
   await db.delete(modules).where(eq(modules.id, moduleId));
+  await deleteFiles(refs);
   await audit({ actorUserId: admin.id, action: "module.delete", targetType: "module", targetId: moduleId });
   touch(courseId);
   return { ok: true };
@@ -237,10 +256,9 @@ export async function deleteLesson(lessonId: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!uuid.safeParse(lessonId).success) return fail(he.common.error);
   const courseId = await courseIdOfLesson(lessonId);
-  const files = await db.select({ ref: attachments.blobUrl }).from(attachments).where(eq(attachments.lessonId, lessonId));
-  const blockFiles = await db.select({ ref: lessonBlocks.fileUrl }).from(lessonBlocks).where(eq(lessonBlocks.lessonId, lessonId));
+  const refs = await lessonFileRefs([lessonId]);
   await db.delete(lessons).where(eq(lessons.id, lessonId));
-  await Promise.all([...files, ...blockFiles].map((f) => deleteStoredFile(f.ref)));
+  await deleteFiles(refs);
   await audit({ actorUserId: admin.id, action: "lesson.delete", targetType: "lesson", targetId: lessonId });
   touch(courseId);
   return { ok: true };

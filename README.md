@@ -1,36 +1,219 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div dir="rtl">
 
-## Getting Started
+# TV Courses · פלטפורמת הקורסים של TV Production
 
-First, run the development server:
+פלטפורמת קורסים בעברית (RTL) בעיצוב TV OS: רכישה דרך חשבונית ירוקה → Zapier → גישה אוטומטית ומייל עם פרטי כניסה → צפייה מוגנת בווידאו של Bunny Stream → מעקב התקדמות.
+
+האפיון המלא נמצא ב-[SPEC.md](./SPEC.md).
+
+## מה יש כאן
+
+| אזור | מה עושים בו |
+| --- | --- |
+| `/my` | האזור האישי של התלמיד: הקורסים שלו והתקדמות |
+| `/learn/<course>` | מסך הלמידה: פרקים, שיעורים, וידאו חתום עם סימן מים, PDF, קבצים מצורפים, ✓ השלמה |
+| `/admin` | דשבורד, קורסים (בונה עם גרירה), תלמידים, רכישות ו-Webhooks, מכשירים וגישה, הגדרות ויומן פעולות |
+| `/api/webhooks/purchase` · `/refund` | נקודות הכניסה מ-Zapier |
+| `/api/webhooks/bunny` | עדכוני סטטוס עיבוד וידאו מ-Bunny |
+
+**סטאק:** Next.js 16 (App Router) · Drizzle + Neon Postgres · Better Auth (מייל+סיסמה, קישור קסם) · Resend + React Email · Bunny Stream · Vercel Blob · zod · Vitest · Playwright.
+
+**עיצוב:** הטוקנים, הרכיבים, הלוגו והגופנים הועתקו מ-TV OS (`app/tvos/globals.css`, `app/tvos/skin.css`, `public/logo-mark.png`). תוספות של הקורסים בלבד נמצאות ב-`app/academy.css`. החריגה היחידה: בערכת הצבעים הבהירה ארבעה צבעי טקסט הוכהו מעט כדי לעמוד בניגודיות WCAG AA (מתועד בסוף `academy.css`). הערכה הכהה זהה ל-TV OS.
+
+---
+
+## פיתוח מקומי
+
+דרישות: Node 20+, ‏Postgres מקומי (או Neon branch).
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env.local
+```
+
+ממלאים ב-`.env.local` לפחות את: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `BETTER_AUTH_URL=http://localhost:3000`, `NEXT_PUBLIC_APP_URL=http://localhost:3000`, `PURCHASE_WEBHOOK_SECRET`, `ADMIN_EMAILS`, `SEED_PASSWORD`.
+
+```bash
+npm run db:migrate
+```
+
+```bash
+npm run db:seed
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- ה-seed יוצר את המנהלים מ-`ADMIN_EMAILS`, תלמיד דמו `student@example.com` וקורס דמו (`video-101`: 2 פרקים, 4 שיעורים). אם `SEED_PASSWORD` מוגדר, כולם מקבלים את הסיסמה הזו. **רק לפיתוח ול-preview, לא לפרודקשן.**
+- **מיילים לא נשלחים מקומית.** כשאין `RESEND_API_KEY` (או כש-`EMAIL_TRANSPORT=file`) כל מייל נכתב כקובץ JSON לתיקייה `.outbox/` ומסומן ביומן המיילים כ-`skipped`.
+- **קבצים** נשמרים מקומית ב-`.local-blob/` כשאין `BLOB_READ_WRITE_TOKEN`.
+- **וידאו:** בלי מפתחות Bunny אמיתיים הנגן מקבל קישור חתום אבל לא יתנגן. כל השאר עובד.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## בדיקות
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+בדיקות יחידה (Vitest), כ-50 בדיקות: חתימת טוקנים של Bunny, נרמול payload ו-idempotency, חוקי גישה ו-drip, שדות מיזוג במייל, מגבלת מכשירים, חוקי השלמת שיעור, HMAC ו-redirect בטוח:
 
-## Learn More
+```bash
+npm test
+```
 
-To learn more about Next.js, take a look at the following resources:
+בדיקות E2E (Playwright) רצות מול build של פרודקשן ודורשות DB אחרי seed:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run test:e2e
+```
 
-## Deploy on Vercel
+התרחישים:
+- רכישה → מייל (ב-`.outbox`) → כניסה בקישור קסם → צפייה → התקדמות.
+- מנהל בונה קורס: פרקים, שיעורים, סידור במקלדת, תצוגת תלמיד.
+- מגבלת מכשירים: מכשיר רביעי מנתק את הישן ביותר, והמנהל רואה ומנתק.
+- סריקת נגישות (axe, WCAG 2.1 AA) על כל המסכים העיקריים, בערכה כהה ובהירה.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Playwright מפעיל את השרת עם `EMAIL_TRANSPORT=file` ו-`DISABLE_RATE_LIMIT=1`, כדי שעשרות הכניסות בבדיקות לא ייחסמו. אם כבר רץ שרת על פורט 3000 הוא ישתמש בו, ולכן כדאי להפעיל אותו עם אותם משתנים. `DISABLE_RATE_LIMIT` אסור בפרודקשן.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## פריסה ל-Vercel
+
+1. **פרויקט:** מייבאים את הריפו ב-Vercel (Framework: Next.js, ללא שינויים בהגדרות ה-build).
+2. **מסד נתונים:** Storage → Marketplace → **Neon** → מחברים לפרויקט. Vercel מוסיף את `DATABASE_URL` ואת `DATABASE_URL_UNPOOLED` אוטומטית.
+3. **קבצים:** Storage → **Blob** → יוצרים store ומחברים. `BLOB_READ_WRITE_TOKEN` נוסף אוטומטית. הקבצים מוגשים רק דרך `/api/files/...` אחרי בדיקת הרשאה, ואף פעם לא בקישור ישיר.
+4. **משתני סביבה** (Settings → Environment Variables, ל-Production ול-Preview בנפרד):
+
+| משתנה | מה שמים |
+| --- | --- |
+| `BETTER_AUTH_SECRET` | מחרוזת אקראית ארוכה (`openssl rand -base64 32`), שונה לכל סביבה |
+| `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL` | הכתובת הציבורית, למשל `https://courses.tvprod.co.il` |
+| `ADMIN_EMAILS` | מיילים של הצוות, מופרדים בפסיק |
+| `RESEND_API_KEY`, `EMAIL_FROM` | ראו "Resend" למטה |
+| `PURCHASE_WEBHOOK_SECRET` | מחרוזת אקראית ארוכה, משותפת עם Zapier |
+| `PURCHASE_WEBHOOK_HMAC_SECRET` | אופציונלי, רק לספק שחותם את הבקשה |
+| `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_TOKEN_AUTH_KEY`, `BUNNY_CDN_HOSTNAME`, `BUNNY_WEBHOOK_SECRET` | ראו "Bunny Stream" למטה |
+
+   **לא מגדירים בפרודקשן:** `SEED_PASSWORD`, `EMAIL_TRANSPORT=file`, `DISABLE_RATE_LIMIT`.
+
+5. **מיגרציות:** מריצים מהמחשב, מול ה-URL הלא-מאוגד של Neon:
+
+```bash
+DATABASE_URL_UNPOOLED="<מ-Vercel>" npm run db:migrate
+```
+
+6. **מנהלים:** מריצים seed פעם אחת (בלי `SEED_PASSWORD`):
+
+```bash
+DATABASE_URL_UNPOOLED="<מ-Vercel>" ADMIN_EMAILS="gal@…" npm run db:seed
+```
+
+   המנהלים נכנסים בפעם הראשונה דרך "שכחתי סיסמה" או קישור קסם. אפשר למחוק את קורס הדמו מהאדמין.
+
+7. **דומיין:** Settings → Domains. אחרי שהדומיין מחובר מעדכנים את `BETTER_AUTH_URL` ו-`NEXT_PUBLIC_APP_URL` ועושים Redeploy.
+8. **בדיקה אחרי פריסה:** אדמין → הגדרות → **חיבורים**. כל שורה צריכה להיות "מוגדר". המסך מציג סטטוס בלבד, לעולם לא את הערכים.
+
+---
+
+## Bunny Stream
+
+ב-Bunny: **Stream → הספרייה → ...**
+
+**Security:**
+- **Enable direct play** → כבוי (אחרת אפשר לפתוח את הקובץ בלי הנגן).
+- **Allowed domains** → רק הדומיין שלנו (ו-`localhost` אם רוצים לבדוק מקומית).
+- **Embed view token authentication** → פועל. מעתיקים את **Token authentication key** ל-`BUNNY_STREAM_TOKEN_AUTH_KEY`.
+- **MediaCage Basic DRM** → פועל.
+
+**API:**
+- **Library ID** → `BUNNY_STREAM_LIBRARY_ID`.
+- **API Key** של הספרייה (לא של החשבון) → `BUNNY_STREAM_API_KEY`.
+- **CDN hostname** (`vz-xxxx.b-cdn.net`) → `BUNNY_CDN_HOSTNAME` (לתמונות ממוזערות).
+
+**Webhook (עדכון "בעיבוד" → "מוכן"):**
+- ממציאים סוד אקראי ושמים אותו ב-`BUNNY_WEBHOOK_SECRET`.
+- ב-Bunny, תחת Webhook URL:
+
+```
+https://<הדומיין>/api/webhooks/bunny?secret=<BUNNY_WEBHOOK_SECRET>
+```
+
+**איך ההגנה עובדת:**
+- הקישור לנגן נחתם בשרת בלבד: `SHA256(token_key + video_id + expires)`.
+- הקישור תקף 3 שעות. אחרי זה Bunny מחזיר 403, כך שקישור שהועתק מפסיק לעבוד.
+- קישור נחתם רק אחרי בדיקת סשן, חסימה, הרשמה פעילה ו-drip.
+- הקוד שחותם (`lib/bunny.ts`) מסומן `server-only`. ייבוא שלו מרכיב לקוח מכשיל את ה-build.
+- מעל הנגן מוצג סימן מים עם המייל והטלפון של התלמיד, שזז כל 20 שניות.
+
+**העלאה:** מתוך עורך השיעור באדמין (העלאה ישירה ל-Bunny בפרוטוקול TUS), או ייבוא של Collection שלם לפרק.
+
+---
+
+## Zapier: רכישה בחשבונית ירוקה (Morning) → גישה לקורס
+
+1. **באדמין:** רכישות ו-Webhooks → **מיפוי מוצרים** → מוסיפים שורה:
+   - ספק: `greeninvoice`.
+   - מזהה מוצר: **שם הפריט או מק״ט הקטלוג בדיוק כפי שהוא מופיע בחשבונית**.
+   - קורס: בוחרים מהרשימה.
+2. **ב-Zapier → Create Zap**:
+   - **Trigger:** האפליקציה **Green Invoice (Morning)**, אירוע של מסמך/תשלום חדש (קבלה או חשבונית מס-קבלה). מחברים את החשבון ובוחרים מסמך לדוגמה.
+   - **Action:** **Webhooks by Zapier → POST**:
+     - **URL:** `https://<הדומיין>/api/webhooks/purchase`
+     - **Payload Type:** `json`
+     - **Headers:** `X-Webhook-Secret` = הערך של `PURCHASE_WEBHOOK_SECRET`
+
+   **Data** (שמאל = שם השדה, ימין = השדה מהטריגר):
+
+| שדה | ממפים מ- |
+| --- | --- |
+| `provider` | לכתוב `greeninvoice` |
+| `transaction_id` | מזהה המסמך / מספר המסמך |
+| `email` | מייל הלקוח |
+| `name` | שם הלקוח |
+| `phone` | טלפון הלקוח (אופציונלי, מופיע בסימן המים) |
+| `product_id` | שם הפריט / מק״ט, **אותו ערך כמו במיפוי** |
+| `amount` | סכום (אופציונלי) |
+| `currency` | מטבע (אופציונלי) |
+
+3. **Test** ב-Zapier. התגובה הצפויה: `{"status":"processed","user_created":true}`.
+   - אם מתקבל **422**, המוצר לא ממופה. האירוע יופיע באדמין כ"נכשל"; מוסיפים מיפוי ולוחצים "נסה שוב".
+   - **401** = סוד שגוי.
+4. **החזרים:** Zap נוסף עם טריגר של מסמך זיכוי/החזר, אותה פעולה, אבל ל-`/api/webhooks/refund` עם אותו `transaction_id` של הרכישה. הגישה לקורס מוסרת מיד.
+
+**טריגר משני, רב מסר (Responder):** טריגר "New subscriber added to list", ‏`provider` = `responder`, ‏`product_id` = שם הרשימה. ממפים את שם הרשימה לקורס באדמין. בלי `transaction_id` מניעת הכפילות מבוססת על מייל + מוצר + יום.
+
+**הערות:**
+- Zapier שולח לפעמים את אותו אירוע פעמיים. זה בסדר: התשובה תהיה `duplicate` ולא יישלח מייל שני.
+- אפשר לשלוח גם `application/x-www-form-urlencoded`.
+- שמות שדות נפוצים (`client_email`, `documentId`, `item_name`...) מזוהים אוטומטית.
+- המסך "הגדרה" ברכישות מציג את כתובות ה-Webhook ודוגמת JSON להעתקה.
+
+---
+
+## Resend (מיילים)
+
+1. ב-Resend → **Domains → Add Domain**. מומלץ תת-דומיין ייעודי, למשל `mail.tvprod.co.il`.
+2. מוסיפים אצל ספק ה-DNS את רשומות ה-**SPF** (TXT/MX) וה-**DKIM** ש-Resend מציג, ומחכים לסטטוס **Verified**. מומלץ גם רשומת **DMARC** (`_dmarc` TXT, למשל `v=DMARC1; p=none;` להתחלה).
+3. **API Keys → Create** עם הרשאת Sending בלבד לדומיין הזה → `RESEND_API_KEY`.
+4. `EMAIL_FROM` = כתובת מהדומיין המאומת, למשל `TV Production <courses@mail.tvprod.co.il>`.
+5. בדיקה: אדמין → קורס → **מייל גישה** → "שליחת מייל בדיקה אליי".
+
+כל מייל נרשם ב-`email_log`. אם שליחה נכשלת הגישה לקורס נשארת, ובכרטיס התלמיד יש כפתור "שליחה חוזרת".
+
+---
+
+## אבטחה בקצרה
+
+- **הרשאות:** כל עמוד תוכן ו-API בודק בשרת סשן, חסימה, הרשמה פעילה (או שיעור תצוגה מקדימה) ו-drip. קורס בטיוטה מחזיר 404 למי שאינו מנהל.
+- **מכשירים:** ברירת מחדל 3 מכשירים במקביל. כניסה מהמכשיר הרביעי מנתקת את הישן ביותר, והוא רואה "נותקת כי החשבון מחובר במכשיר אחר".
+- **כתובות IP:** מעל 5 כתובות ב-30 יום נוצרת התראה (לא חסימה), עם מייל אופציונלי.
+- **הגדרות:** כל המגבלות משתנות באדמין → הגדרות. מנהל יכול לנתק מכשיר בודד או את כולם.
+- **Webhooks:** סוד בהשוואה בזמן קבוע, HMAC אופציונלי, 60 בקשות לדקה ל-IP, גוף עד 64KB, idempotency.
+- **התחברות:** הגבלת קצב (5 ניסיונות כניסה לדקה). קישורי קסם חד-פעמיים ונשמרים מגובבים. סיסמה זמנית מחייבת החלפה בכניסה הראשונה.
+- **מעקב:** כל פעולת מנהל נרשמת ביומן הפעולות (אדמין → הגדרות → יומן פעולות). ייצוא CSV מוגן מפני הזרקת נוסחאות.
+
+</div>

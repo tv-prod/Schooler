@@ -161,3 +161,15 @@ a.card, .card.click { display: block; transition: border-color .12s var(--ease),
 :root:not([data-look='old']) .chip[aria-current='page'] .num { color: inherit; opacity: .7; }
 .t .err-cell { color: var(--err); font-size: 13px; max-width: 260px; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+
+/* ── Accessibility (WCAG 2.1 AA, light theme only) ──────────────────────────
+   TV OS's light-theme mut-2 / ok / err / accent-tx fall just short of 4.5:1 for small text
+   (4.1–4.4, 3.0, 4.0; accent text 3.8). These are the smallest darkenings that pass; the dark
+   theme is untouched. mut-2 returns to the value in TV OS's own globals.css. */
+:root[data-theme='light'],
+:root:not([data-look='old'])[data-theme='light'] {
+  --mut-2: #5B6674;
+  --ok: #0A7A4C;
+  --err: #B33232;
+  --accent-tx: #06739A;
+}
