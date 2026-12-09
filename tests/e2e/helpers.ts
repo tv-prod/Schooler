@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 
-export const SEED_PASSWORD = process.env.SEED_PASSWORD || "Passw0rd!local";
+if (!process.env.SEED_PASSWORD) throw new Error("E2E needs SEED_PASSWORD (the password the seed gave the demo users) in .env.local");
+export const SEED_PASSWORD = process.env.SEED_PASSWORD;
 export const ADMIN_EMAIL = (process.env.ADMIN_EMAILS || "admin@example.com").split(",")[0].trim();
 export const WEBHOOK_SECRET = process.env.PURCHASE_WEBHOOK_SECRET || "";
 const OUTBOX = path.join(process.cwd(), ".outbox");

@@ -109,7 +109,7 @@ DATABASE_URL_UNPOOLED="<מ-Vercel>" npm run db:migrate
 6. **מנהלים:** מריצים seed פעם אחת (בלי `SEED_PASSWORD`):
 
 ```bash
-DATABASE_URL_UNPOOLED="<מ-Vercel>" ADMIN_EMAILS="gal@…" npm run db:seed
+DATABASE_URL_UNPOOLED="<מ-Vercel>" ADMIN_EMAILS="admin@…" npm run db:seed
 ```
 
    המנהלים נכנסים בפעם הראשונה דרך "שכחתי סיסמה" או קישור קסם. אפשר למחוק את קורס הדמו מהאדמין.

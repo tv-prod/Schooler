@@ -36,3 +36,8 @@ npm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# never commit env files or local artifacts (public repo)
+.env.*
+!.env.example
+*.bundle
