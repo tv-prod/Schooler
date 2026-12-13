@@ -193,21 +193,28 @@ async function deleteFiles(refs: (string | null | undefined)[]) {
   await Promise.all(refs.map((r) => deleteStoredFile(r)));
 }
 
-export async function deleteCourse(courseId: string): Promise<ActionResult> {
+/**
+ * Deletes a course with its chapters, lessons, blocks, attachments and stored files.
+ * If students are (or were) enrolled, their enrollments and progress go too, so the caller must
+ * confirm that explicitly (`confirmStudents`).
+ */
+export async function deleteCourse(courseId: string, opts: { confirmStudents?: boolean } = {}): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!uuid.safeParse(courseId).success) return fail(he.common.error);
+  const course = await db.query.courses.findFirst({ where: eq(courses.id, courseId), columns: { title: true, coverRef: true } });
+  if (!course) return fail(he.admin.courses.deleteGone);
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(enrollments).where(eq(enrollments.courseId, courseId));
-  if (n > 0) return fail("יש תלמידים רשומים לקורס. העבירו אותו לטיוטה במקום למחוק.");
-  const course = await db.query.courses.findFirst({ where: eq(courses.id, courseId), columns: { coverRef: true } });
+  if (n > 0 && opts.confirmStudents !== true) return fail(he.admin.courses.deleteNeedsConfirm(n));
   const lessonIds = (
     await db.select({ id: lessons.id }).from(lessons).innerJoin(modules, eq(modules.id, lessons.moduleId)).where(eq(modules.courseId, courseId))
   ).map((l) => l.id);
-  const refs = [course?.coverRef, ...(await lessonFileRefs(lessonIds))];
+  const refs = [course.coverRef, ...(await lessonFileRefs(lessonIds))];
   await db.delete(courses).where(eq(courses.id, courseId));
   await deleteFiles(refs);
-  await audit({ actorUserId: admin.id, action: "course.delete", targetType: "course", targetId: courseId });
+  await audit({ actorUserId: admin.id, action: "course.delete", targetType: "course", targetId: courseId, meta: { title: course.title, enrollments: n } });
   revalidatePath("/admin/courses");
-  redirect("/admin/courses");
+  revalidatePath("/admin");
+  return { ok: true };
 }
 
 /* ───────────────────────── chapters & lessons ───────────────────────── */
