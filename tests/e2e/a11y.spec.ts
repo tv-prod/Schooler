@@ -26,7 +26,7 @@ for (const theme of ["dark", "light"] as const) {
 
   test(`WCAG 2.1 AA — admin screens (${theme})`, async ({ page }) => {
     await passwordLogin(page, ADMIN_EMAIL);
-    for (const url of ["/admin", "/admin/courses", "/admin/students", "/admin/purchases", "/admin/purchases?tab=setup", "/admin/devices", "/admin/settings", "/admin/settings?tab=integrations"]) {
+    for (const url of ["/admin", "/admin/courses", "/admin/students", "/admin/purchases", "/admin/purchases?tab=setup", "/admin/devices", "/admin/settings", "/admin/settings?tab=integrations", "/admin/setup"]) {
       await page.goto(url);
       expect(await scan(page, theme), url).toEqual([]);
     }

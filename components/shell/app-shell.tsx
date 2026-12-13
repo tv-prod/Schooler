@@ -17,6 +17,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/students", label: he.admin.nav.students, icon: "users" },
   { href: "/admin/purchases", label: he.admin.nav.purchases, icon: "card", badgeKey: "failedWebhooks" },
   { href: "/admin/devices", label: he.admin.nav.devices, icon: "devices", badgeKey: "ipAlerts" },
+  { href: "/admin/setup", label: he.admin.nav.setup, icon: "tasks" },
   { href: "/admin/settings", label: he.admin.nav.settings, icon: "settings" },
 ];
 const STUDENT_NAV: NavItem[] = [{ href: "/my", label: he.student.myCourses, icon: "graduation" }];

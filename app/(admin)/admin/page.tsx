@@ -3,10 +3,12 @@ import Link from "next/link";
 import { db } from "@/db";
 import { courses, enrollments, users, webhookEvents } from "@/db/schema";
 import { WebhookStatusTag } from "@/components/admin/status-tags";
+import { Icon } from "@/components/ui/icon";
 import { fmtDateTime, fmtNumber } from "@/lib/format";
 import { he } from "@/lib/i18n/he";
 import { averageCompletion } from "@/lib/queries/progress";
 import { requireAdmin } from "@/lib/session";
+import { countStatuses, runChecks } from "@/lib/setup/checks";
 
 export const metadata = { title: he.admin.dashboard.title };
 
@@ -16,7 +18,7 @@ export default async function Dashboard() {
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
 
-  const [[students], [active], [purchases], avg, recent] = await Promise.all([
+  const [[students], [active], [purchases], avg, recent, setup] = await Promise.all([
     db.select({ n: count() }).from(users).where(eq(users.role, "student")),
     db.select({ n: count() }).from(enrollments).where(eq(enrollments.status, "active")),
     db
@@ -31,6 +33,8 @@ export default async function Dashboard() {
       .where(eq(webhookEvents.eventType, "purchase"))
       .orderBy(desc(webhookEvents.createdAt))
       .limit(8),
+    // cheap version (no calls to Bunny/Resend) — the full list lives on /admin/setup
+    runChecks({ live: false }).then(countStatuses),
   ]);
 
   const kpis = [
@@ -48,6 +52,15 @@ export default async function Dashboard() {
           <div className="sub">{fmtDateTime(new Date())}</div>
         </div>
       </div>
+      {setup.fail > 0 ? (
+        <div className="banner warn setup-banner" role="status" data-testid="setup-banner">
+          <span className="hstack" style={{ gap: 10 }}>
+            <Icon name="alert" size={18} />
+            {he.admin.setup.dashBanner(setup.fail)}
+          </span>
+          <Link href="/admin/setup" className="btn sm">{he.admin.setup.dashCta}</Link>
+        </div>
+      ) : null}
       <section className="kpis" aria-label={he.admin.dashboard.title}>
         {kpis.map((k) => (
           <div key={k.label} className="kpi">
