@@ -2,11 +2,11 @@ import { asc, eq, inArray, sql } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { courses, lessonBlocks, lessons, modules } from "@/db/schema";
+import { courses, enrollments, lessonBlocks, lessons, modules, productMappings } from "@/db/schema";
 import { BunnyImportButton } from "@/components/admin/bunny-import";
 import { CourseBuilder, type BuilderChapter } from "@/components/admin/course-builder";
 import { CourseForm } from "@/components/admin/course-form";
-import { DeleteCourseButton } from "@/components/admin/delete-course-button";
+import { DeleteCourseButton, type DeleteCourseInfo } from "@/components/admin/delete-course-button";
 import { EmailTemplateForm } from "@/components/admin/email-template-form";
 import { CourseStatusTag } from "@/components/admin/status-tags";
 import { Icon } from "@/components/ui/icon";
@@ -83,7 +83,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       {tab === "details" ? (
         <div className="vstack lg">
           <CourseForm action={updateCourse.bind(null, course.id)} initial={course} courseId={course.id} submitLabel={he.common.save} />
-          <div><DeleteCourseButton courseId={course.id} /></div>
+          <div><DeleteCourseButton course={await deleteInfo(course.id, course.title)} /></div>
         </div>
       ) : tab === "email" ? (
         <EmailTemplateForm courseId={course.id} {...(await templateProps(course.id))} />
@@ -97,4 +97,15 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
 async function templateProps(courseId: string) {
   const t = await getAccessTemplate(courseId);
   return { initial: { subject: t.subject, body: t.body }, source: t.source };
+}
+
+async function deleteInfo(id: string, title: string): Promise<DeleteCourseInfo> {
+  const chapterIds = db.select({ id: modules.id }).from(modules).where(eq(modules.courseId, id));
+  const [chapters, lessonCount, enrollmentCount, mappings] = await Promise.all([
+    db.$count(modules, eq(modules.courseId, id)),
+    db.$count(lessons, inArray(lessons.moduleId, chapterIds)),
+    db.$count(enrollments, eq(enrollments.courseId, id)),
+    db.$count(productMappings, eq(productMappings.courseId, id)),
+  ]);
+  return { id, title, chapters, lessons: lessonCount, enrollments: enrollmentCount, mappings };
 }

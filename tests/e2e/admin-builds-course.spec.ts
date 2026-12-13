@@ -53,6 +53,16 @@ test("admin builds a course: chapters, lessons, reorder, lesson editor, student 
   await page.waitForURL(new RegExp(`/learn/${slug}/[0-9a-f-]{36}`));
   await expect(page.locator(".lside")).toBeVisible();
   await expect(page.locator(".lrow")).toHaveCount(2);
+
+  // Delete it from the courses list (confirmation dialog, then gone).
+  await page.goto("/admin/courses");
+  const card = page.getByTestId("course-card").filter({ hasText: `/${slug}` });
+  await card.getByTestId("delete-course").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("קורס בדיקות אוטומטיות");
+  await dialog.getByRole("button", { name: "מחיקה לצמיתות" }).click();
+  await expect(card).toHaveCount(0);
+  expect((await page.request.get(`/api/files/cover/${courseId}`)).status()).toBe(404);
 });
 
 test("students cannot reach admin pages", async ({ page }) => {
