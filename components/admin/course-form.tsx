@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "@/components/ui/toast";
 import type { ActionResult } from "@/app/(admin)/admin/courses/actions";
-import { uploadFile } from "@/lib/upload-client";
+import { CoverPicker } from "@/components/admin/cover-picker";
 import { he } from "@/lib/i18n/he";
 
 type CourseValues = {
@@ -19,6 +19,12 @@ type CourseValues = {
 };
 
 const EMPTY: CourseValues = { title: "", slug: "", subtitle: "", description: "", coverUrl: "", status: "draft", accessDurationDays: null, defaultDeviceLimit: 3, defaultIpLimit: 5 };
+
+const noSubscribe = () => () => {};
+/** The site's own address (e.g. https://courses.example.com), read in the browser. */
+function useOrigin() {
+  return useSyncExternalStore(noSubscribe, () => window.location.origin, () => "");
+}
 
 function slugify(s: string) {
   return s
@@ -43,7 +49,7 @@ export function CourseForm({
   const v = initial ?? EMPTY;
   const [state, formAction, pending] = useActionState(action, null);
   const [slug, setSlug] = useState(v.slug);
-  const [cover, setCover] = useState(v.coverUrl ?? "");
+  const origin = useOrigin();
   const [uploading, setUploading] = useState(false);
   useEffect(() => {
     if (state?.ok) toast(he.common.saved);
@@ -62,6 +68,12 @@ export function CourseForm({
           <label className="label" htmlFor="slug">{he.admin.courses.slug}</label>
           <input id="slug" name="slug" className="fld boxed" dir="ltr" required pattern="[a-z0-9]+(-[a-z0-9]+)*" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} />
           <span className="hint">{he.admin.courses.slugHelp}</span>
+          <span className="hint" data-testid="slug-preview">
+            {he.admin.courses.slugPreview}{" "}
+            <bdi dir="ltr" className="ltr">
+              {origin}/learn/<b style={{ color: "var(--tx)" }}>{slug || "…"}</b>
+            </bdi>
+          </span>
         </div>
       </div>
       <div className="field">
@@ -73,41 +85,7 @@ export function CourseForm({
         <textarea id="description" name="description" className="fld boxed area" rows={6} defaultValue={v.description ?? ""} />
         <span className="hint">{he.admin.lesson.textHelp}</span>
       </div>
-      <div className="field">
-        <label className="label" htmlFor="coverUrl">{he.admin.courses.cover}</label>
-        <div className="hstack">
-          <input id="coverUrl" name="coverUrl" className="fld boxed grow" dir="ltr" placeholder="https://…" value={cover} onChange={(e) => setCover(e.target.value)} style={{ flex: 1 }} />
-          {courseId ? (
-            <label className="btn">
-              {uploading ? he.common.loading : he.admin.lesson.uploadFile}
-              <input
-                type="file"
-                accept="image/*"
-                className="sr"
-                onChange={async (e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  setUploading(true);
-                  try {
-                    const up = await uploadFile(f, `covers/${courseId}`);
-                    const res = await fetch(`/api/admin/cover/${courseId}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref: up.ref }) });
-                    if (!res.ok) throw new Error();
-                    setCover(`/api/files/cover/${courseId}?v=${Date.now()}`);
-                  } catch {
-                    toast(he.common.error, "err");
-                  } finally {
-                    setUploading(false);
-                  }
-                }}
-              />
-            </label>
-          ) : null}
-        </div>
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" style={{ width: 240, aspectRatio: "16/9", objectFit: "cover", borderRadius: 10, border: "1px solid var(--line)" }} />
-        ) : null}
-      </div>
+      <CoverPicker initialUrl={v.coverUrl} isNew={!courseId} onBusyChange={setUploading} />
       <div className="two">
         <div className="field">
           <label className="label" htmlFor="status">{he.admin.courses.status}</label>
@@ -131,7 +109,7 @@ export function CourseForm({
         </div>
       </div>
       <div className="hstack">
-        <button className="btn primary" disabled={pending}>{pending ? he.common.loading : submitLabel}</button>
+        <button className="btn primary" disabled={pending || uploading}>{pending ? he.common.loading : submitLabel}</button>
       </div>
     </form>
   );
