@@ -8,6 +8,8 @@ export const SETTING_DEFAULTS = {
   ip_limit: 5,
   magic_link_ttl_days: 7,
   alert_email: "",
+  /** comma-separated ids of manual launch checks the admin ticked on /admin/setup */
+  setup_manual: "",
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

@@ -15,6 +15,7 @@ import { he } from "@/lib/i18n/he";
 import { courseOutline } from "@/lib/queries/course-outline";
 import { lessonAccess } from "@/lib/queries/lesson-access";
 import { requireUser } from "@/lib/session";
+import { healPendingVideos } from "@/lib/video-status";
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +103,8 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
     db.select().from(lessonBlocks).where(eq(lessonBlocks.lessonId, lessonId)).orderBy(asc(lessonBlocks.position), asc(lessonBlocks.createdAt)),
     db.select().from(attachments).where(eq(attachments.lessonId, lessonId)).orderBy(asc(attachments.createdAt)),
   ]);
+  // Video still marked "processing"? Ask Bunny now, so students never wait for a webhook that may not be set up.
+  await healPendingVideos(blocks);
   const track = decision.reason === "enrolled" && !asStudent;
   const hasVideo = blocks.some((b) => b.type === "video");
   const watermark = user.phone ? `${user.email} · ${user.phone}` : user.email;
