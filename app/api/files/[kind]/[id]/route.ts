@@ -43,6 +43,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ kind: string; 
     const c = await db.query.courses.findFirst({ where: eq(courses.id, id), columns: { coverRef: true, status: true } });
     if (!c?.coverRef || (c.status !== "published" && user.role !== "admin")) return deny(404);
     ref = c.coverRef;
+    name = `cover.${c.coverRef.split(".").pop()}`; // type comes from the stored file's extension
   } else if (kind === "block") {
     const b = await db.query.lessonBlocks.findFirst({ where: eq(lessonBlocks.id, id) });
     if (!b || !b.fileUrl || b.type === "embed" || b.type === "video" || b.type === "text") return deny(404);

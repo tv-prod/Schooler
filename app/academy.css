@@ -173,3 +173,17 @@ a.card, .card.click { display: block; transition: border-color .12s var(--ease),
   --err: #B33232;
   --accent-tx: #06739A;
 }
+
+/* ── Course cover picker ───────────────────────────────────────────────── */
+.cover-pick { border: 1.5px dashed var(--line-2); border-radius: var(--r-card); background: var(--sunk); transition: border-color .12s, background .12s; }
+.cover-pick.drag { border-color: var(--accent); background: var(--accent-wash); }
+.cover-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cover-pick.has { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px; border-style: solid; border-color: var(--line); }
+.cover-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 20px; text-align: center; cursor: pointer; }
+.cover-empty:hover .btn { filter: brightness(1.06); }
+.cover-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent-wash); color: var(--accent-tx); }
+.cover-t { font-size: 14.5px; font-weight: 500; color: var(--tx-2); }
+.cover-prev { width: min(100%, 320px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--raise); }
+.cover-side { display: flex; flex-direction: column; gap: 10px; flex: 1 1 200px; }
+.btn.disabled { opacity: .5; pointer-events: none; }
+button.link { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }

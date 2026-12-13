@@ -1,3 +1,4 @@
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { ADMIN_EMAIL, passwordLogin, uniq } from "./helpers";
 
@@ -7,8 +8,20 @@ test("admin builds a course: chapters, lessons, reorder, lesson editor, student 
   const slug = uniq("e2e");
   await page.fill("#title", "קורס בדיקות אוטומטיות");
   await page.fill("#slug", slug);
+  await expect(page.getByTestId("slug-preview")).toContainText(`/learn/${slug}`);
+
+  // Cover: picked as a file (no URL field), previewed, then saved with the course.
+  await expect(page.locator("#coverUrl")).toHaveCount(0);
+  await page.setInputFiles("#cover-file", path.join(__dirname, "fixtures/cover.png"));
+  await expect(page.getByText("התמונה הועלתה ותצורף לקורס")).toBeVisible();
+  await expect(page.locator("img.cover-prev")).toBeVisible();
+
   await page.getByRole("button", { name: "יצירה" }).click();
   await page.waitForURL(/\/admin\/courses\/[0-9a-f-]{36}/);
+  const courseId = page.url().split("/").pop()!.split("?")[0];
+  const cover = await page.request.get(`/api/files/cover/${courseId}`);
+  expect(cover.status()).toBe(200);
+  expect(cover.headers()["content-type"]).toBe("image/png");
 
   await page.fill("#new-chapter", "פרק שני");
   await page.getByRole("button", { name: "פרק חדש" }).click();

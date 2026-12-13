@@ -64,13 +64,6 @@ const courseForm = z.object({
   slug: slugSchema,
   subtitle: z.string().trim().max(300).optional().default(""),
   description: z.string().max(20000).optional().default(""),
-  coverUrl: z
-    .string()
-    .trim()
-    .max(1000)
-    .refine((v) => !v || /^https:\/\//.test(v) || v.startsWith("/api/files/"), "url")
-    .optional()
-    .default(""),
   status: z.enum(["draft", "published"]).default("draft"),
   accessDurationDays: z
     .string()
@@ -82,13 +75,29 @@ const courseForm = z.object({
   defaultIpLimit: z.coerce.number().int().min(1).max(100).default(5),
 });
 
+const COVER_EXT = /\.(jpe?g|png|webp|gif)$/i;
+
+/**
+ * Cover changes travel with the course form: a freshly uploaded image (stored ref) or a removal.
+ * Neither → the current cover is left as it is.
+ */
+function readCoverChange(fd: FormData): { kind: "keep" } | { kind: "remove" } | { kind: "set"; ref: string } | null {
+  const ref = String(fd.get("coverRef") ?? "").trim();
+  if (ref) {
+    if (ref.length > 1000 || !isValidStoredRef(ref) || !COVER_EXT.test(new URL(ref.replace(/^local:/, "https://local/")).pathname)) return null;
+    return { kind: "set", ref };
+  }
+  return fd.get("coverRemove") === "1" ? { kind: "remove" } : { kind: "keep" };
+}
+
+const coverFileUrl = (courseId: string) => `/api/files/cover/${courseId}?v=${Date.now()}`;
+
 function readCourseForm(fd: FormData) {
   return courseForm.safeParse({
     title: fd.get("title"),
     slug: fd.get("slug"),
     subtitle: fd.get("subtitle") ?? "",
     description: fd.get("description") ?? "",
-    coverUrl: fd.get("coverUrl") ?? "",
     status: fd.get("status") ?? "draft",
     accessDurationDays: (fd.get("accessDurationDays") as string) ?? "",
     defaultDeviceLimit: fd.get("defaultDeviceLimit") ?? 3,
@@ -100,13 +109,16 @@ export async function createCourse(_prev: ActionResult | null, fd: FormData): Pr
   const admin = await requireAdmin();
   const parsed = readCourseForm(fd);
   if (!parsed.success) return fail(parsed.error.issues.some((i) => i.path[0] === "slug") ? he.admin.courses.slugHelp : he.common.error);
+  const cover = readCoverChange(fd);
+  if (!cover) return fail(he.admin.courses.coverBadType);
   const exists = await db.query.courses.findFirst({ where: eq(courses.slug, parsed.data.slug) });
   if (exists) return fail(he.admin.courses.slugTaken);
   const [{ pos }] = await db.select({ pos: max(courses.position) }).from(courses);
   const [c] = await db
     .insert(courses)
-    .values({ ...parsed.data, subtitle: parsed.data.subtitle || null, description: parsed.data.description || null, coverUrl: parsed.data.coverUrl || null, position: (pos ?? -1) + 1 })
+    .values({ ...parsed.data, subtitle: parsed.data.subtitle || null, description: parsed.data.description || null, position: (pos ?? -1) + 1 })
     .returning();
+  if (cover.kind === "set") await db.update(courses).set({ coverRef: cover.ref, coverUrl: coverFileUrl(c.id) }).where(eq(courses.id, c.id));
   await db.insert(modules).values({ courseId: c.id, title: "פרק 1", position: 0 });
   await audit({ actorUserId: admin.id, action: "course.create", targetType: "course", targetId: c.id, meta: { slug: c.slug } });
   revalidatePath("/admin/courses");
@@ -120,23 +132,39 @@ export async function updateCourse(courseId: string, _prev: ActionResult | null,
   if (!parsed.success) return fail(parsed.error.issues.some((i) => i.path[0] === "slug") ? he.admin.courses.slugHelp : he.common.error);
   const clash = await db.query.courses.findFirst({ where: eq(courses.slug, parsed.data.slug) });
   if (clash && clash.id !== courseId) return fail(he.admin.courses.slugTaken);
+  const cover = readCoverChange(fd);
+  if (!cover) return fail(he.admin.courses.coverBadType);
   const prevCover = await db.query.courses.findFirst({ where: eq(courses.id, courseId), columns: { coverRef: true } });
-  const keepsUploaded = (parsed.data.coverUrl || "").startsWith(`/api/files/cover/${courseId}`);
+  const coverSet =
+    cover.kind === "set" ? { coverRef: cover.ref, coverUrl: coverFileUrl(courseId) } : cover.kind === "remove" ? { coverRef: null, coverUrl: null } : {};
   await db
     .update(courses)
-    .set({
-      ...parsed.data,
-      subtitle: parsed.data.subtitle || null,
-      description: parsed.data.description || null,
-      coverUrl: parsed.data.coverUrl || null,
-      ...(keepsUploaded ? {} : { coverRef: null }),
-    })
+    .set({ ...parsed.data, subtitle: parsed.data.subtitle || null, description: parsed.data.description || null, ...coverSet })
     .where(eq(courses.id, courseId));
-  // The uploaded cover was replaced by an external URL / removed → delete the private file.
-  if (!keepsUploaded && prevCover?.coverRef) await deleteStoredFile(prevCover.coverRef);
+  // Replaced or removed → delete the old private file.
+  if (cover.kind !== "keep" && prevCover?.coverRef && prevCover.coverRef !== (cover.kind === "set" ? cover.ref : null)) {
+    await deleteStoredFile(prevCover.coverRef);
+  }
   await audit({ actorUserId: admin.id, action: "course.update", targetType: "course", targetId: courseId, meta: { status: parsed.data.status } });
   revalidatePath("/admin/courses");
   touch(courseId);
+  return { ok: true };
+}
+
+/**
+ * Deletes a cover image that was uploaded in the form but then replaced/removed before saving.
+ * Only files no course, block or attachment points to can be deleted.
+ */
+export async function discardCoverUpload(ref: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (typeof ref !== "string" || !isValidStoredRef(ref)) return fail(he.common.error);
+  const [c, b, a] = await Promise.all([
+    db.query.courses.findFirst({ where: eq(courses.coverRef, ref), columns: { id: true } }),
+    db.query.lessonBlocks.findFirst({ where: eq(lessonBlocks.fileUrl, ref), columns: { id: true } }),
+    db.query.attachments.findFirst({ where: eq(attachments.blobUrl, ref), columns: { id: true } }),
+  ]);
+  if (c || b || a) return { ok: true };
+  await deleteStoredFile(ref);
   return { ok: true };
 }
 
