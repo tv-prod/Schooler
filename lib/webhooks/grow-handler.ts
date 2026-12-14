@@ -6,6 +6,7 @@ import { courses, webhookEvents, type WebhookEvent } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { safeEqual } from "@/lib/crypto";
 import { env } from "@/lib/env";
+import { hebrewFirstName } from "@/lib/hebrew-name";
 import { rateLimit } from "@/lib/rate-limit";
 import { ingestEvent, type IngestOutcome } from "@/lib/webhooks/handler";
 import { forwardToZapier, type ForwardPayload } from "@/lib/webhooks/forward";
@@ -26,6 +27,8 @@ export type GrowDeps = {
   courseTitle: (courseId: string) => Promise<string | null>;
   issueInvoice: (ev: WebhookEvent) => Promise<InvoiceOutcome>;
   forward: (payload: ForwardPayload) => Promise<unknown>;
+  /** Buyer's first name in Hebrew (dictionary / LLM / transliteration). Must never throw. */
+  hebrewFirstName: (fullName: string) => Promise<string>;
   log: (line: string) => void;
 };
 
@@ -38,6 +41,7 @@ export const defaultDeps: GrowDeps = {
   courseTitle: async (id) => (await db.query.courses.findFirst({ where: eq(courses.id, id), columns: { title: true } }))?.title ?? null,
   issueInvoice: issueInvoiceForEvent,
   forward: (payload) => forwardToZapier(payload),
+  hebrewFirstName: (fullName) => hebrewFirstName(fullName),
   log: (line) => console.log(line),
 };
 
@@ -67,13 +71,14 @@ export function growKeyOk(payloadKey: string | undefined): boolean {
   return safeEqual(payloadKey, expected);
 }
 
-function toNormalized(pay: GrowPayment, productId: string): NormalizedEvent {
+function toNormalized(pay: GrowPayment, productId: string, firstNameHe: string): NormalizedEvent {
   return {
     event: "purchase",
     provider: PROVIDER,
     transaction_id: pay.transactionId,
     email: pay.email,
-    name: pay.name,
+    name: pay.name, // original full name: Morning invoices use this, never the Hebrew first name
+    first_name_he: firstNameHe || undefined,
     phone: pay.phone,
     product_id: productId,
     amount: pay.amount,
@@ -91,9 +96,12 @@ export async function runPostSteps(eventId: string, opts: { forward: boolean }, 
     if (!opts.forward) return;
     const fresh = (await deps.loadEvent(eventId)) ?? ev;
     const p = (fresh.payload ?? {}) as Partial<NormalizedEvent>;
+    // Computed once at ingest and stored on the event; older events without it get it computed here.
+    const firstNameHe = p.first_name_he || (await deps.hebrewFirstName(p.name ?? "").catch(() => "")) || "";
     await deps.forward({
       provider: "grow",
       name: p.name ?? "",
+      first_name_he: firstNameHe,
       email: p.email ?? "",
       phone: p.phone ?? null,
       amount: p.amount ?? null,
@@ -158,9 +166,12 @@ export async function handleGrowWebhook(req: Request, deps: GrowDeps = defaultDe
     }
   }
 
+  // Once per purchase: stored on the event payload, used by the welcome email and the Zapier forward.
+  const firstNameHe = await deps.hebrewFirstName(pay.name).catch(() => "");
+
   let out: IngestOutcome;
   try {
-    out = await deps.ingest(toNormalized(pay, productId), redacted);
+    out = await deps.ingest(toNormalized(pay, productId, firstNameHe), redacted);
   } catch (e) {
     console.error("[grow] ingest error", e instanceof Error ? e.message : e);
     return { response: reply(500, { status: "failed", error: "internal error" }) };

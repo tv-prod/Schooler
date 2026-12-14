@@ -37,6 +37,8 @@ export const normalizedSchema = z.object({
   transaction_id: str(200).optional(),
   email: z.string().trim().toLowerCase().email().max(254),
   name: z.string().trim().max(200).optional().default(""),
+  /** Hebrew first name for greetings (set by the Grow flow; see lib/hebrew-name.ts). Never used for invoices. */
+  first_name_he: z.string().trim().max(40).optional(),
   phone: z.string().trim().max(40).optional(),
   product_id: str(200),
   amount: z.coerce.number().finite().optional(),

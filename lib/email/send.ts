@@ -69,15 +69,18 @@ export async function getAccessTemplate(courseId: string | null) {
   return { subject: he.email.accessSubject, body: he.email.accessBody, source: "default" as const };
 }
 
-/** Access-details email after purchase / manual enrollment / resend. */
-export async function sendAccessEmail(opts: { userId: string; courseId: string; tempPassword: string | null; to?: string }) {
+/**
+ * Access-details email after purchase / manual enrollment / resend.
+ * `greetingName` (e.g. the buyer's Hebrew first name) replaces the stored user name in {{שם}}.
+ */
+export async function sendAccessEmail(opts: { userId: string; courseId: string; tempPassword: string | null; to?: string; greetingName?: string }) {
   const user = await db.query.users.findFirst({ where: eq(users.id, opts.userId) });
   const course = await db.query.courses.findFirst({ where: eq(courses.id, opts.courseId) });
   if (!user || !course) throw new Error("user or course not found");
   const ttlDays = await getSetting("magic_link_ttl_days");
   const link = await createMagicLinkUrl(user.email, Math.max(1, ttlDays) * 24 * 3600, `/learn/${course.slug}`);
   const tpl = await getAccessTemplate(course.id);
-  const vars = { course: course.title, link, email: user.email, password: opts.tempPassword, name: user.name || "" };
+  const vars = { course: course.title, link, email: user.email, password: opts.tempPassword, name: opts.greetingName?.trim() || user.name || "" };
   const blocks = renderTemplate(tpl.body, vars, { quickLogin: he.email.quickLogin, passwordUnchanged: he.email.passwordUnchanged });
   const subject = fillSubject(tpl.subject, vars);
   return sendEmail({

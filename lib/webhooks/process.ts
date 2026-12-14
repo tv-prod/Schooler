@@ -51,7 +51,7 @@ export async function processEvent(ev: WebhookEvent, actorUserId: string | null 
     // Email failure never rolls back access; it is logged in email_log and can be resent from the admin.
     let email: "sent" | "skipped" | "failed" = "failed";
     try {
-      const r = await sendAccessEmail({ userId: user.id, courseId, tempPassword });
+      const r = await sendAccessEmail({ userId: user.id, courseId, tempPassword, greetingName: p.first_name_he });
       email = r.status === "sent" ? "sent" : r.status === "skipped" ? "skipped" : "failed";
     } catch (e) {
       console.error("[webhook] access email failed", e);
