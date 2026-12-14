@@ -4,6 +4,8 @@ import { env } from "@/lib/env";
 export type ForwardPayload = {
   provider: "grow";
   name: string;
+  /** Buyer's first name in Hebrew script, for addressing them (e.g. "גל" for "Gal Oren"). */
+  first_name_he: string;
   email: string;
   phone: string | null;
   amount: number | null;

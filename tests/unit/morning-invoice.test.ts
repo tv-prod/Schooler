@@ -96,7 +96,7 @@ describe("Morning tax invoice-receipt", () => {
 });
 
 describe("forwardToZapier", () => {
-  const payload = { provider: "grow" as const, name: "A", email: "a@b.co", phone: null, amount: 290, currency: "ILS", transaction_id: "1", product: "P", course: "C", morning_doc_number: "5", morning_doc_url: null, morning_status: "issued" };
+  const payload = { provider: "grow" as const, name: "A", first_name_he: "א", email: "a@b.co", phone: null, amount: 290, currency: "ILS", transaction_id: "1", product: "P", course: "C", morning_doc_number: "5", morning_doc_url: null, morning_status: "issued" };
 
   it("is skipped without ZAPIER_FORWARD_URL", async () => {
     process.env.ZAPIER_FORWARD_URL = "";

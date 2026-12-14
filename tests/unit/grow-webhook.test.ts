@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseGrowBody, parseGrowPayment, redactPayload, extractWebhookKey } from "@/lib/webhooks/grow";
 import { growKeyOk, growTokenOk, handleGrowWebhook, runPostSteps, type GrowDeps } from "@/lib/webhooks/grow-handler";
 import type { IngestOutcome } from "@/lib/webhooks/handler";
+import { hebrewFirstName } from "@/lib/hebrew-name";
 import type { WebhookEvent } from "@/db/schema";
 import type { NormalizedEvent } from "@/lib/webhooks/normalize";
 
@@ -155,6 +156,7 @@ function makeDeps(opts: { mapped?: boolean; invoice?: GrowDeps["issueInvoice"] }
         return { status: "issued", number: "60601", url: "https://morning.test/doc", id: "doc-1" };
       }),
     forward: async (p) => void calls.forward.push(p),
+    hebrewFirstName: (n) => hebrewFirstName(n, { llm: null }),
     log: (l) => void calls.logs.push(l),
   };
   return { deps, calls, store };
@@ -200,7 +202,29 @@ describe("handleGrowWebhook", () => {
     await r.background!();
     expect(calls.invoice).toBe(1);
     expect(calls.forward).toHaveLength(1);
-    expect(calls.forward[0]).toMatchObject({ provider: "grow", name: "דנה כהן", email: "dana@example.com", phone: "0501234567", amount: 290, transaction_id: "1234567", product: PRODUCT, course: "ההוק לשיווק", morning_doc_number: "60601", morning_status: "issued" });
+    expect(calls.forward[0]).toMatchObject({ provider: "grow", name: "דנה כהן", first_name_he: "דנה", email: "dana@example.com", phone: "0501234567", amount: 290, transaction_id: "1234567", product: PRODUCT, course: "ההוק לשיווק", morning_doc_number: "60601", morning_status: "issued" });
+  });
+
+  it("an English (Apple Pay) name gets a Hebrew first name for greetings, but keeps the original name for invoices", async () => {
+    const { deps, calls, store } = makeDeps();
+    const r = await handleGrowWebhook(post(linkPayload({ fullName: "Gal Oren", transactionTypeId: "13" })), deps);
+    expect(r.response.status).toBe(200);
+    const ev = store.get("grow:1234567")!;
+    expect(ev.payload).toMatchObject({ name: "Gal Oren", first_name_he: "גל" }); // email greeting reads first_name_he
+    await r.background!();
+    expect(calls.forward[0]).toMatchObject({ name: "Gal Oren", first_name_he: "גל" });
+  });
+
+  it("a failing Hebrew-name lookup never blocks the purchase", async () => {
+    const { deps, calls } = makeDeps();
+    deps.hebrewFirstName = async () => {
+      throw new Error("boom");
+    };
+    const r = await handleGrowWebhook(post(linkPayload({ fullName: "Gal Oren" })), deps);
+    expect(r.response.status).toBe(200);
+    await r.background!();
+    expect(calls.grants).toBe(1);
+    expect(calls.forward[0]).toMatchObject({ name: "Gal Oren", first_name_he: "" });
   });
 
   it("logs the raw payload without card data or tokens", async () => {
