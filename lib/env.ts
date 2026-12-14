@@ -17,6 +17,26 @@ export const env = {
   },
   webhookSecret: () => process.env.PURCHASE_WEBHOOK_SECRET || "",
   webhookHmacSecret: () => process.env.PURCHASE_WEBHOOK_HMAC_SECRET || "",
+  /** Grow (Meshulam) dashboard webhook: shared secret in the URL (?token=…) and optional key sent inside the payload. */
+  growWebhookToken: () => process.env.GROW_WEBHOOK_TOKEN || "",
+  growWebhookKey: () => process.env.GROW_WEBHOOK_KEY || "",
+  /** Optional JSON {"<product name or id>": "<course slug>"}; consulted after the product_mappings table. */
+  growCourseMap: (): Record<string, string> => {
+    try {
+      const v = JSON.parse(process.env.GROW_COURSE_MAP || "{}");
+      return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  },
+  /** Morning (Green Invoice) API: OAuth client-credentials key pair + master switch for issuing documents. */
+  morning: () => ({
+    keyId: process.env.MORNING_API_KEY_ID || "",
+    keySecret: process.env.MORNING_API_KEY_SECRET || "",
+    enabled: process.env.MORNING_INVOICE_ENABLED === "true",
+  }),
+  /** Optional Zapier "Catch Hook" URL that receives a normalized JSON after each Grow purchase (WhatsApp / Sheets zap). */
+  zapierForwardUrl: () => process.env.ZAPIER_FORWARD_URL || "",
   bunny: () => ({
     libraryId: process.env.BUNNY_STREAM_LIBRARY_ID || "",
     apiKey: process.env.BUNNY_STREAM_API_KEY || "",
