@@ -1,7 +1,8 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { productMappings, users, webhookEvents, type WebhookEvent } from "@/db/schema";
+import { courses, productMappings, users, webhookEvents, type WebhookEvent } from "@/db/schema";
+import { env } from "@/lib/env";
 import { audit } from "@/lib/audit";
 import { sendAccessEmail } from "@/lib/email/send";
 import { ensureUser, grantAccess, removeAccess } from "@/lib/enroll";
@@ -18,7 +19,14 @@ export async function resolveCourse(provider: string, productId: string) {
   if (exact) return exact.courseId;
   // Fallback: the same product id mapped under exactly one other provider (e.g. Zapier vs greeninvoice).
   const any = await db.select().from(productMappings).where(eq(productMappings.externalProductId, productId)).limit(2);
-  return any.length === 1 ? any[0].courseId : null;
+  if (any.length === 1) return any[0].courseId;
+  // Optional env fallback: GROW_COURSE_MAP = {"<product name or id>": "<course slug>"}.
+  const slug = env.growCourseMap()[productId];
+  if (slug) {
+    const c = await db.query.courses.findFirst({ where: eq(courses.slug, slug), columns: { id: true } });
+    if (c) return c.id;
+  }
+  return null;
 }
 
 async function fail(ev: WebhookEvent, error: string, httpStatus: 422 | 500): Promise<ProcessResult> {

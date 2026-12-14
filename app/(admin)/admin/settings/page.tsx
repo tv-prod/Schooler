@@ -84,6 +84,13 @@ function Integrations() {
     { name: "Vercel Blob", vars: "BLOB_READ_WRITE_TOKEN", node: status(!isPlaceholder(env.blobToken()), "Blob", "אחסון מקומי (פיתוח)"), note: "קבצים מצורפים, PDF ותמונות" },
     { name: "Webhook רכישה · סוד", vars: "PURCHASE_WEBHOOK_SECRET", node: status(!isPlaceholder(env.webhookSecret())) },
     { name: "Webhook רכישה · HMAC", vars: "PURCHASE_WEBHOOK_HMAC_SECRET", node: status(!isPlaceholder(env.webhookHmacSecret()), "מוגדר", "לא בשימוש (אופציונלי)") },
+    { name: "Grow · Webhook תשלום", vars: "GROW_WEBHOOK_TOKEN, GROW_WEBHOOK_KEY", node: status(!isPlaceholder(env.growWebhookToken())), note: `${env.appUrl()}/api/webhooks/grow?token=…` },
+    {
+      name: "Morning · חשבונית מס קבלה",
+      vars: "MORNING_API_KEY_ID, MORNING_API_KEY_SECRET, MORNING_INVOICE_ENABLED",
+      node: status(env.morning().enabled && !!env.morning().keyId && !!env.morning().keySecret, "פעיל", "כבוי"),
+      note: "הפקה אוטומטית אחרי תשלום ב-Grow",
+    },
     { name: "מסד נתונים", vars: "DATABASE_URL", node: status(!!process.env.DATABASE_URL) },
   ];
   return (

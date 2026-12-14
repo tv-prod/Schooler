@@ -290,6 +290,15 @@ export const webhookEvents = pgTable(
     status: webhookStatus("status").notNull().default("received"),
     error: text("error"),
     attempts: integer("attempts").notNull().default(1),
+    /** Provider payload as received, minus card data / tokens / keys (kept to adjust parsers after a test purchase). */
+    rawPayload: jsonb("raw_payload").$type<Record<string, unknown>>(),
+    /** Tax invoice-receipt issued in Morning for this purchase: null | issuing | issued | failed | skipped. */
+    invoiceStatus: text("invoice_status"),
+    invoiceDocId: text("invoice_doc_id"),
+    invoiceDocNumber: text("invoice_doc_number"),
+    invoiceUrl: text("invoice_url"),
+    invoiceError: text("invoice_error"),
+    invoiceAttempts: integer("invoice_attempts").notNull().default(0),
     processedAt: timestamp("processed_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

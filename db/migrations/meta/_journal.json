@@ -15,6 +15,13 @@
       "when": 1796843526042,
       "tag": "0001_cover_ref",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797242106033,
+      "tag": "0002_webhook_invoice",
+      "breakpoints": true
     }
   ]
 }

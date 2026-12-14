@@ -2,13 +2,13 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { webhookEvents } from "@/db/schema";
+import { webhookEvents, type WebhookEvent } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { safeEqual, verifyHmacSignature } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { rateLimit } from "@/lib/rate-limit";
-import { idempotencyKey, normalizePayload, parseBody } from "@/lib/webhooks/normalize";
-import { processEvent } from "@/lib/webhooks/process";
+import { idempotencyKey, normalizePayload, parseBody, type NormalizedEvent } from "@/lib/webhooks/normalize";
+import { processEvent, type ProcessResult } from "@/lib/webhooks/process";
 
 const MAX_BODY = 64 * 1024;
 
@@ -49,7 +49,24 @@ export async function handleWebhook(req: Request, eventType: "purchase" | "refun
   if (!parsed.success) {
     return json(400, { status: "invalid", error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") });
   }
-  const p = parsed.data;
+  const out = await ingestEvent(parsed.data, eventType);
+  if (out.kind === "duplicate") return json(200, { status: "duplicate" });
+  if (out.kind === "race") return json(500, { status: "failed", error: "race" });
+  return json(out.result.httpStatus, out.result.body);
+}
+
+export type IngestOutcome =
+  | { kind: "duplicate"; event: WebhookEvent }
+  | { kind: "race" }
+  | { kind: "processed"; event: WebhookEvent; result: ProcessResult };
+
+/**
+ * Insert-first idempotency + processing, shared by /purchase, /refund and /grow.
+ * The unique index on idempotency_key (`provider:transaction_id`) makes concurrent deliveries safe; a duplicate
+ * never grants access or sends mail twice, while a previously *failed* event is re-tried.
+ * `rawPayload` is the (already redacted) provider payload stored for debugging.
+ */
+export async function ingestEvent(p: NormalizedEvent, eventType: "purchase" | "refund", rawPayload?: Record<string, unknown>): Promise<IngestOutcome> {
   const key = idempotencyKey(p);
 
   // Insert-first idempotency: the unique index makes concurrent deliveries safe.
@@ -63,6 +80,7 @@ export async function handleWebhook(req: Request, eventType: "purchase" | "refun
       email: p.email,
       externalProductId: p.product_id,
       payload: p as unknown as Record<string, unknown>,
+      rawPayload: rawPayload ?? null,
       status: "received",
     })
     .onConflictDoNothing({ target: webhookEvents.idempotencyKey })
@@ -71,21 +89,21 @@ export async function handleWebhook(req: Request, eventType: "purchase" | "refun
   let ev = created;
   if (!ev) {
     const existing = await db.query.webhookEvents.findFirst({ where: eq(webhookEvents.idempotencyKey, key) });
-    if (!existing) return json(500, { status: "failed", error: "race" });
+    if (!existing) return { kind: "race" };
     // Already handled (or in flight) → duplicate, no second email. A previously failed event is re-tried.
     if (existing.status !== "failed") {
       await db.update(webhookEvents).set({ attempts: sql`${webhookEvents.attempts} + 1`, updatedAt: new Date() }).where(eq(webhookEvents.id, existing.id));
-      return json(200, { status: "duplicate" });
+      return { kind: "duplicate", event: existing };
     }
     const [claimed] = await db
       .update(webhookEvents)
       .set({ status: "received", attempts: sql`${webhookEvents.attempts} + 1`, payload: p as unknown as Record<string, unknown>, error: null, updatedAt: new Date() })
       .where(sql`${webhookEvents.id} = ${existing.id} and ${webhookEvents.status} = 'failed'`)
       .returning();
-    if (!claimed) return json(200, { status: "duplicate" });
+    if (!claimed) return { kind: "duplicate", event: existing };
     ev = claimed;
   }
 
   const result = await processEvent(ev);
-  return json(result.httpStatus, result.body);
+  return { kind: "processed", event: ev, result };
 }

@@ -118,7 +118,7 @@ async function Log({ status, page }: { status?: string; page: number }) {
                       {ev.attempts > 1 ? <span className="mut2 small num"> ×{ev.attempts}</span> : null}
                     </td>
                     <td className="err-cell">{ev.error ?? ""}</td>
-                    <td className="end">{ev.status === "failed" ? <RetryButton id={ev.id} /> : null}</td>
+                    <td className="end">{(ev.status === "failed" || (ev.provider === "grow" && ev.status === "processed" && ev.invoiceStatus === "failed")) ? <RetryButton id={ev.id} /> : null}</td>
                   </tr>
                 ))}
               </tbody>
